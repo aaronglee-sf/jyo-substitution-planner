@@ -1,6 +1,6 @@
 # JYO Team Substitution Planner
 
-A free, no-login web app that helps JYO basketball coaches plan substitutions so every player gets equal playing time. No AI needed: it runs entirely in the browser on phones, Chromebooks and laptops.
+A free, no-login web app that helps JYO basketball coaches plan substitutions and even out playing time across the season (a playing time equalizer). No AI needed: it runs entirely in the browser on phones, Chromebooks and laptops.
 
 ## What coaches do
 1. **Team & rules** (once): enter the roster, positions, optional 1 to 3 skill ratings, and optional rules (always-on-court groups, starters, pairs to keep apart).
