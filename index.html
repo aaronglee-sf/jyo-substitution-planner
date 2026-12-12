@@ -222,7 +222,7 @@ details[open]>summary{margin-bottom:12px}details[open]>summary::after{transform:
   </div>
 </section>
 </main>
-<p class="hint" style="text-align:center;padding:0 16px 24px">Version: Dec 12, 7:45 PM. If you don't see the latest changes, refresh the page.</p>
+<p class="hint" style="text-align:center;padding:0 16px 24px">Version: Dec 12, 7:55 PM. If you don't see the latest changes, refresh the page.</p>
 <div class="toast" id="toast" role="status"></div>
 <script>
 // Sub planner engine: port of the POC sub_plan.py. No dependencies.
@@ -526,14 +526,18 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CATS = [["bh", "Handle"], ["sc", "Score"], ["reb", "Rebound"], ["def", "Defense"]];
 
-const SAMPLE = {
-  team: { name: "My JYO Team", qm: 7,
+const OLD_SAMPLE = {
     players: [
       ["Player 1", 3, 2, 1, 2, { 1: 0, 2: 1 }], ["Player 2", 3, 2, 2, 2, { 1: 0, 2: 1 }], ["Player 3", 2, 3, 2, 2, { 2: 0, 3: 1 }],
       ["Player 4", 2, 3, 2, 3, { 3: 0, 1: 1, 4: 1 }], ["Player 5", 1, 2, 1, 2, { 2: 0, 3: 1 }], ["Player 6", 2, 2, 1, 1, { 2: 0, 3: 1 }],
       ["Player 7", 1, 2, 2, 2, { 3: 0 }], ["Player 8", 2, 3, 3, 2, { 4: 0, 5: 1 }], ["Player 9", 1, 2, 3, 2, { 5: 0, 4: 1 }], ["Player 10", 1, 1, 2, 2, { 4: 1, 5: 1 }]
     ].map(([name, bh, sc, reb, def, pos]) => ({ name, bh, sc, reb, def, pos })),
-    groups: [["Player 1", "Player 2"], ["Player 8", "Player 9"]], groupNames: ["Ball handlers", "Rebounders"], starters: [], pairs: [["Player 5", "Player 10"]] },
+    groups: [["Player 1", "Player 2"], ["Player 8", "Player 9"]], pairs: [["Player 5", "Player 10"]] };
+// A brand-new team: Player 1 to 10, no positions, no ratings, no rules
+const SAMPLE = {
+  team: { name: "My JYO Team", qm: 7,
+    players: Array.from({ length: 10 }, (_, i) => ({ name: "Player " + (i + 1), bh: null, sc: null, reb: null, def: null, pos: {} })),
+    groups: [], groupNames: [], starters: [], pairs: [] },
   games: [], here: null, boost: [], boostEven: false, game: "", spq: ""
 };
 
@@ -543,6 +547,9 @@ if (!S || !S.team) S = structuredClone(SAMPLE);
 // Earlier sample used first names: swap an untouched copy for the numbered sample
 if ((S.team.name === "Sample team" || S.team.name === "JYO Team") && S.team.players.map(p => p.name).join() === "Player 1,Player 2,Player 3,Player 4,Player 5,Player 6,Player 7,Player 8,Player 9,Player 10") S.team.name = "My JYO Team";
 if (S.team.name === "Sample team" && S.team.players.map(p => p.name).join() === "Kai,Mason,Leo,Daniel,Ethan,Noah,Ryo,Jordan,Sam,Ben") { const g = S.games; S = structuredClone(SAMPLE); if (g && g.length) S.games = []; }
+// An untouched copy of the old sample (pre-filled ratings, positions and rules) becomes the new blank one
+{ const sig = t => JSON.stringify([t.players.map(p => [p.name, p.bh, p.sc, p.reb, p.def, Object.entries(p.pos || {}).sort()]), t.groups, t.pairs, t.starters || []]);
+  if (S.team.name === "My JYO Team" && sig(S.team) === sig({ ...OLD_SAMPLE, starters: [] })) { S.team = structuredClone(SAMPLE.team); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} } }
 let last = null; // last plan
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const names = () => S.team.players.map(p => p.name);
