@@ -32,6 +32,9 @@ section[hidden]{display:none}
 label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
 .hint{color:var(--mute);font-size:13px;margin:4px 0}
 input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px;width:100%}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;height:44px;line-height:24px;text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+.two>div{min-width:0}
 input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid light-dark(#2b2224,#fff);outline-offset:2px}
 button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;background:var(--card);color:var(--ink);border:1px solid var(--line)}
 button.go{background:var(--red);color:#fff;border-color:var(--red);font-size:18px;width:100%;margin-top:16px}
