@@ -246,16 +246,15 @@ const SubEngine = (() => {
     const typical = +Object.entries(counts).sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0];
     const median = arr => { const v = arr.slice().sort((a, b) => a - b); return v[Math.floor((v.length - 1) / 2)]; };
     const priorMid = median(names.map(p => prior[p] || 0));
-    const base = Math.min(...names.map(p => stints[p]));
-    const after = Object.fromEntries(names.map(p => [p, (prior[p] || 0) + stints[p] - base]));
-    const afterMid = median(Object.values(after));
+    const gameMid = median(names.map(p => stints[p]));
+    const after = Object.fromEntries(names.map(p => [p, (prior[p] || 0) + stints[p] - gameMid]));
     const tied = tie ? tie.tied : [];
     const roster = names.map(p => {
       const d = stints[p] - typical;
       let why = "";
       if (d > 0) why = boost.includes(p) ? "Boost" : ((prior[p] || 0) < priorMid ? "Catch-up" : (tied.includes(p) ? "Tie-break" : "Rotation"));
       if (d < 0) why = boost.length ? "for boost" : "rotation";
-      const s = after[p] - afterMid;
+      const s = after[p];
       const positions = [...new Set(rows.flatMap(r => r.lineup.map((x, j) => x === p ? String(j + 1) : null)).filter(Boolean))].sort();
       return { name: p, minutes: mins[p], stints: stints[p], positions,
         thisGame: d ? `${d > 0 ? "+" : ""}${d} stint${Math.abs(d) > 1 ? "s" : ""} (${why})` : "",
@@ -272,8 +271,10 @@ const SubEngine = (() => {
       const s = {};
       for (const [p, n] of Object.entries(g.stints)) s[p] = n + ((g.adj || {})[p] || 0);
       const vals = Object.values(s); if (!vals.length) continue;
-      const base = Math.min(...vals);
-      for (const [p, n] of Object.entries(s)) extra[p] = (extra[p] || 0) + n - base;
+      // Compare each player only with teammates in the games he played: stints minus that game's typical (median) stints.
+      // Missed games count 0, so being absent never puts anyone behind.
+      const v = vals.slice().sort((a, b) => a - b), mid = v[Math.floor((v.length - 1) / 2)];
+      for (const [p, n] of Object.entries(s)) extra[p] = (extra[p] || 0) + n - mid;
     }
     return extra;
   }

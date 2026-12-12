@@ -180,7 +180,7 @@ details[open]>summary{margin-bottom:12px}details[open]>summary::after{transform:
   </div>
 </section>
 </main>
-<p class="hint" style="text-align:center;padding:0 16px 24px">Version: Dec 12, 5:00 PM. If you don't see the latest changes, refresh the page.</p>
+<p class="hint" style="text-align:center;padding:0 16px 24px">Version: Dec 12, 5:06 PM. If you don't see the latest changes, refresh the page.</p>
 <div class="toast" id="toast" role="status"></div>
 <script>
 // Sub planner engine: port of the POC sub_plan.py. No dependencies.
@@ -431,16 +431,15 @@ const SubEngine = (() => {
     const typical = +Object.entries(counts).sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0];
     const median = arr => { const v = arr.slice().sort((a, b) => a - b); return v[Math.floor((v.length - 1) / 2)]; };
     const priorMid = median(names.map(p => prior[p] || 0));
-    const base = Math.min(...names.map(p => stints[p]));
-    const after = Object.fromEntries(names.map(p => [p, (prior[p] || 0) + stints[p] - base]));
-    const afterMid = median(Object.values(after));
+    const gameMid = median(names.map(p => stints[p]));
+    const after = Object.fromEntries(names.map(p => [p, (prior[p] || 0) + stints[p] - gameMid]));
     const tied = tie ? tie.tied : [];
     const roster = names.map(p => {
       const d = stints[p] - typical;
       let why = "";
       if (d > 0) why = boost.includes(p) ? "Boost" : ((prior[p] || 0) < priorMid ? "Catch-up" : (tied.includes(p) ? "Tie-break" : "Rotation"));
       if (d < 0) why = boost.length ? "for boost" : "rotation";
-      const s = after[p] - afterMid;
+      const s = after[p];
       const positions = [...new Set(rows.flatMap(r => r.lineup.map((x, j) => x === p ? String(j + 1) : null)).filter(Boolean))].sort();
       return { name: p, minutes: mins[p], stints: stints[p], positions,
         thisGame: d ? `${d > 0 ? "+" : ""}${d} stint${Math.abs(d) > 1 ? "s" : ""} (${why})` : "",
@@ -457,8 +456,10 @@ const SubEngine = (() => {
       const s = {};
       for (const [p, n] of Object.entries(g.stints)) s[p] = n + ((g.adj || {})[p] || 0);
       const vals = Object.values(s); if (!vals.length) continue;
-      const base = Math.min(...vals);
-      for (const [p, n] of Object.entries(s)) extra[p] = (extra[p] || 0) + n - base;
+      // Compare each player only with teammates in the games he played: stints minus that game's typical (median) stints.
+      // Missed games count 0, so being absent never puts anyone behind.
+      const v = vals.slice().sort((a, b) => a - b), mid = v[Math.floor((v.length - 1) / 2)];
+      for (const [p, n] of Object.entries(s)) extra[p] = (extra[p] || 0) + n - mid;
     }
     return extra;
   }
@@ -686,7 +687,7 @@ function renderSeason() {
   const ex = seasonExtra(), all = names();
   const vals = all.map(n => ex[n] || 0).sort((a, b) => a - b), mid = vals[Math.floor((vals.length - 1) / 2)] || 0;
   const lbl = d => d === 0 ? "Even" : `${d > 0 ? "+" : ""}${d} stint${Math.abs(d) > 1 ? "s" : ""}`;
-  $("standing").innerHTML = S.games.length ? `<h3 style="font-size:20px;margin:10px 0">Ahead or behind the typical teammate</h3><div class="chips">${all.map(n => { const d = (ex[n] || 0) - mid; return `<span class="chip" style="color:${d < 0 ? "var(--ball)" : "var(--ink)"}">${esc(n)}: ${lbl(d)}</span>`; }).join("")}</div>` : `<p class="hint">No games yet. Every game you plan is counted here automatically.</p>`;
+  $("standing").innerHTML = S.games.length ? `<h3 style="font-size:20px;margin:10px 0">Ahead or behind teammates</h3><p class="hint" style="margin-top:-4px">Each player is compared only with the teammates who played in the same games. Missed games don't count against anyone.</p><div class="chips">${all.map(n => { const d = ex[n] || 0; return `<span class="chip" style="color:${d < 0 ? "var(--ball)" : "var(--ink)"}">${esc(n)}: ${lbl(d)}</span>`; }).join("")}</div>` : `<p class="hint">No games yet. Every game you plan is counted here automatically.</p>`;
   $("games").innerHTML = S.games.length ? `<h3 style="font-size:20px;margin:18px 0 6px">Games</h3>` + S.games.map((g, gi) => `<div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between"><h3 style="font-size:22px">${esc(g.name || "Game " + (gi + 1))}</h3><button class="small" data-delgame="${gi}">Delete game</button></div>
     <p class="hint" style="margin:6px 0 0">Stints played: ${Object.entries(g.stints).map(([n, st]) => `${esc(n)}: ${st}`).join(" · ")}</p></div>`).join("") : "";
 }
