@@ -175,7 +175,7 @@ textarea{font:13px/1.4 ui-monospace,monospace;width:100%;min-height:110px;border
   <div class="panel">
     <h2>Season playing time</h2>
     <p class="hint"><b>What's a stint?</b> One stretch of playing time between substitutions. With 7-minute quarters, subs happen at the 3:30 mark, so each quarter has 2 stints of 3:30. Fair time means every player plays the same number of stints.</p>
-    <p class="hint">Games save here automatically when you download the photo, copy or print a plan. When a game can't split evenly (for example 9 players), the extra stints go to players who are behind for the season.</p>
+    <p class="hint">Games save here automatically when you download the photo or print a plan. When a game can't split evenly (for example 9 players), the extra stints go to players who are behind for the season.</p>
     <div id="standing"></div>
     <div id="games"></div>
   </div>
@@ -635,7 +635,7 @@ function renderSeason() {
   const ex = seasonExtra(), all = names();
   const vals = all.map(n => ex[n] || 0).sort((a, b) => a - b), mid = vals[Math.floor((vals.length - 1) / 2)] || 0;
   const lbl = d => d === 0 ? "Even" : `${d > 0 ? "+" : ""}${d} stint${Math.abs(d) > 1 ? "s" : ""}`;
-  $("standing").innerHTML = S.games.length ? `<h3 style="font-size:20px;margin:10px 0">Ahead or behind the typical teammate</h3><div class="chips">${all.map(n => { const d = (ex[n] || 0) - mid; return `<span class="chip" style="color:${d < 0 ? "var(--ball)" : "var(--ink)"}">${esc(n)}: ${lbl(d)}</span>`; }).join("")}</div>` : `<p class="hint">No games yet. A game is saved here when you save its photo, copy it or print it.</p>`;
+  $("standing").innerHTML = S.games.length ? `<h3 style="font-size:20px;margin:10px 0">Ahead or behind the typical teammate</h3><div class="chips">${all.map(n => { const d = (ex[n] || 0) - mid; return `<span class="chip" style="color:${d < 0 ? "var(--ball)" : "var(--ink)"}">${esc(n)}: ${lbl(d)}</span>`; }).join("")}</div>` : `<p class="hint">No games yet. A game is saved here when you download its photo or print it.</p>`;
   $("games").innerHTML = S.games.length ? `<h3 style="font-size:20px;margin:18px 0 6px">Games</h3>` + S.games.map((g, gi) => `<div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between"><h3 style="font-size:22px">${esc(g.name || "Game " + (gi + 1))}</h3><button class="small" data-delgame="${gi}">Delete game</button></div>
     <p class="hint" style="margin:6px 0 0">Stints played: ${Object.entries(g.stints).map(([n, st]) => `${esc(n)}: ${st}`).join(" · ")}</p></div>`).join("") : "";
 }
@@ -683,7 +683,7 @@ function showPlan() {
     <p class="hint noprint" id="photoHint" style="text-align:center;margin:0 0 10px">On iPhone, tap Download as photo, then Save Image to add it to Photos.</p>
     <img id="cardImg" alt="Lineup card" style="width:100%;max-width:640px;display:block;margin:0 auto;border-radius:10px;border:1px solid var(--line);-webkit-touch-callout:default">
     ${p.warnings.map(w => `<div class="warn">${esc(w)}</div>`).join("")}
-    <div class="row noprint" style="justify-content:center;margin:12px 0"><button class="small" id="copyTxt">Copy as text</button><button class="small" id="printBtn">Print</button><button class="small" id="saveGame">Save to season</button></div>
+    <div class="row noprint" style="justify-content:center;margin:12px 0"><button class="small" id="printBtn">Print</button><button class="small" id="saveGame">Save to season</button></div>
     <details class="noprint-details"><summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">Full plan details (bench, sub in/out, season)</summary>
     <h2>${esc(p.game)}</h2><p class="meta" style="margin-bottom:0">${esc(p.dateText)}</p>
     <p class="meta">${p.roster.length} players · ${p.fmtText} · sub every ${f(p.stintMinutes)} of game clock, on the nearest dead ball</p>
@@ -699,9 +699,8 @@ function showPlan() {
     </details>
   </div>`;
   renderCard();
-  $("copyTxt").onclick = () => { copy(planText()); saveToSeason(true); };
   $("photoBtn").onclick = savePhoto;
-  $("printBtn").onclick = () => { saveToSeason(true); try { window.print(); } catch (e) {} setTimeout(() => toast("If nothing opened, use Copy as text, or open the saved file in Chrome to print"), 600); };
+  $("printBtn").onclick = () => { saveToSeason(true); try { window.print(); } catch (e) {} setTimeout(() => toast("If nothing opened, use Download as photo instead"), 600); };
   $("saveGame").onclick = () => saveToSeason(false);
   markSaved();
 }
