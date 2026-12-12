@@ -439,6 +439,14 @@ function runPlan() {
   }, 30);
 }
 
+function newGame() {
+  // Keeps roster, rules and season; this game is already counted in the season
+  S.game = ""; S.date = ""; S.here = names(); S.boost = []; S.boostEven = false; S.spq = "";
+  S.team.qm = 7; S.team.periods = 4; S.fmtOther = false;
+  last = null; editSel = null; save(); render();
+  scrollTo({ top: 0, behavior: "smooth" }); setTimeout(() => $("gName").focus(), 300);
+  toast("Ready for the next game. Last game is saved in Season.");
+}
 function refreshDetails() {
   const p = last, f = SubEngine.fmt;
   const anyOop = p.rows.some(r => r.oop.length), extra = p.roster.some(r => r.thisGame);
@@ -466,6 +474,7 @@ function showPlan() {
     <div class="row noprint" style="justify-content:center;margin:12px 0"><button class="small" id="editBtn">Change lineup</button></div>
     <div id="editor" class="noprint" hidden></div>
     <div class="outrow noprint"><button class="go" id="photoBtn">Download as photo</button><button class="go alt" id="printBtn">Print</button></div>
+    <button class="small noprint" id="newGame" style="width:100%;min-height:48px;margin-bottom:14px">Plan next game (clears opponent, date and who's here)</button>
     <details class="noprint-details"><summary>Full plan details (bench, sub in/out, season)</summary>
     <div id="details"></div>
     </details>
@@ -474,6 +483,7 @@ function showPlan() {
   $("editBtn").onclick = () => { const el = $("editor"); el.hidden = false; $("editBtn").hidden = true; renderEditor(); el.scrollIntoView({ behavior: "smooth", block: "start" }); };
   $("editor").onclick = onEditTap;
   $("photoBtn").onclick = savePhoto;
+  $("newGame").onclick = newGame;
   $("printBtn").onclick = () => { try { window.print(); } catch (e) {} setTimeout(() => toast("If nothing opened, use Download as photo instead"), 600); };
 }
 
