@@ -219,12 +219,12 @@ const SubEngine = (() => {
     }
     if (!res) res = solve(players, o, target, budget);
     if (!res) throw new Error("No rotation fits all the rules. Try removing a must-start player or an \"at least one of\" group, then plan again.");
-    const out = build(players, o, res, targetUsed, tie); out.warnings = warnings; return out;
+    const out = build(players, o, res, targetUsed, tie); out.warnings = warnings; out.opts = o; out.tie = tie; out.players = players; return out;
   }
 
   function fmt(m) { const mm = Math.floor(m + 1e-9), ss = Math.round((m - mm) * 60); return ss === 60 ? `${mm + 1}:00` : `${mm}:${String(ss).padStart(2, "0")}`; }
 
-  function build(players, o, res, target, tie) {
+  function build(players, o, res, target, tie, lineups) {
     const P = Object.fromEntries(players.map(p => [p.name, p]));
     const periods = o.periods === 2 ? 2 : 4, spp = res.spq * 4 / periods; // stints per period
     const names = players.map(p => p.name), qm = o.quarterMinutes, spq = spp, len = qm / spp;
@@ -232,7 +232,7 @@ const SubEngine = (() => {
     res.sits.forEach((bench, i) => {
       const q = Math.floor(i / spq) + 1, start = qm - (i % spq) * len;
       const on = names.filter(p => !bench.includes(p));
-      const lineup = assignPositions(on, P, o.overrides);
+      const lineup = lineups ? lineups[i].slice() : assignPositions(on, P, o.overrides);
       on.forEach(p => { mins[p] += len; stints[p]++; });
       const prev = rows.length ? rows[rows.length - 1].on : null;
       const oop = lineup.filter((p, j) => { const r = P[p].pos[j + 1]; return (r === undefined || r === null) && fixedFor(on, o.overrides)[p] !== String(j + 1); });
@@ -278,6 +278,15 @@ const SubEngine = (() => {
     return extra;
   }
 
-  return { plan, seasonExtra, fmt, pickStints };
+  // Rebuild a plan after a coach edits lineups by hand. lineups: [[p1..p5] per stint]
+  function rebuild(prev, lineups) {
+    const names = prev.players.map(p => p.name);
+    const sits = lineups.map(l => names.filter(n => !l.includes(n)));
+    const out = build(prev.players, prev.opts, { sits, spq: prev.spq * prev.periods / 4, score: prev.score, complete: true }, null, prev.tie, lineups);
+    out.warnings = prev.warnings; out.opts = prev.opts; out.tie = prev.tie; out.players = prev.players;
+    return out;
+  }
+
+  return { plan, rebuild, seasonExtra, fmt, pickStints };
 })();
 if (typeof module !== "undefined") module.exports = SubEngine;

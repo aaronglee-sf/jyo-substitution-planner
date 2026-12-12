@@ -68,7 +68,8 @@ td.l{text-align:left}
 .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-top:20px}
 .group{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 textarea{font:13px/1.4 ui-monospace,monospace;width:100%;min-height:110px;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--card);color:var(--ink)}
-#otherFmt[hidden]{display:none!important}
+#otherFmt[hidden],#editor[hidden]{display:none!important}
+.erow{border-top:1px solid var(--line);padding:10px 0}.erow .chips{margin-top:6px}.erow .chip{min-height:40px;padding:6px 12px}.erow .chip small{opacity:.7;font-size:12px}.erow .bench .chip{background:var(--card)}.chip.sel{outline:3px solid #2b2224;outline-offset:2px;background:#2b2224!important;color:#fff!important}.bench{align-items:center}
 #shot{position:fixed;inset:0;background:rgb(0 0 0/.7);z-index:10;overflow:auto;padding:16px}#shot[hidden]{display:none}
 .shotbox{max-width:560px;margin:auto;background:var(--bg);border-radius:14px;padding:14px}
 #shotImg{width:100%;display:block;border-radius:8px;-webkit-touch-callout:default;user-select:auto}
@@ -345,6 +346,49 @@ function fallbackSave() {
   try { const a = document.createElement("a"); a.href = shotUrl; a.download = name; document.body.append(a); a.click(); a.remove(); toast("Downloaded"); } catch (e) { toast("Press and hold the card to save it"); }
 }
 
+// Coach edits: tap two players in the same stint to swap them
+let editSel = null; // {i, name}
+const META = ["game", "dateText", "gameKey", "qm", "fmtText", "P", "out", "orig"];
+function editWarnings(p) {
+  const w = [], rows = p.rows, o = p.opts || {};
+  rows.forEach((r, i) => {
+    if (i && p.roster.length <= 10) for (const b of r.bench) if (rows[i - 1].bench.includes(b)) w.push(`${b} sits twice in a row (${p.P}${rows[i - 1].q} ${rows[i - 1].from} and ${p.P}${r.q} ${r.from}).`);
+    for (const g of o.groups || []) { const here = g.filter(n => p.roster.some(x => x.name === n)); if (here.length > 1 && !here.some(n => r.on.includes(n))) w.push(`No one from ${here.join(" / ")} on court at ${p.P}${r.q} ${r.from}.`); }
+  });
+  const st = p.roster.map(r => r.stints), lo = Math.min(...st), hi = Math.max(...st);
+  if (hi - lo > 1) w.push(`Playing time isn't equal: ${p.roster.filter(r => r.stints === hi).map(r => r.name).join(", ")} ${hi} stints vs ${p.roster.filter(r => r.stints === lo).map(r => r.name).join(", ")} ${lo}.`);
+  return w;
+}
+function renderEditor() {
+  const p = last, el = $("editor"); if (!el) return;
+  const edited = JSON.stringify(p.rows.map(r => r.lineup)) !== JSON.stringify(p.orig);
+  const chip = (i, n, pos) => `<button class="chip${editSel && editSel.i === i && editSel.name === n ? " sel" : ""}" data-ei="${i}" data-en="${esc(n)}" aria-pressed="${pos ? "true" : "false"}">${pos ? `<small>${pos}</small> ` : ""}${esc(n)}</button>`;
+  const w = edited ? editWarnings(p) : [];
+  el.innerHTML = `<p class="hint">Tap a player, then tap another player in the <b>same stint</b> to swap them: a bench player subs in, or two players trade positions. The photo, minutes and season update right away.</p>
+    ${w.map(x => `<div class="warn">${esc(x)}</div>`).join("")}
+    ${p.rows.map((r, i) => `<div class="erow"><b>${p.P}${r.q} ${r.from}</b><div class="chips">${r.lineup.map((n, j) => chip(i, n, j + 1)).join("")}</div><div class="chips bench"><span class="hint">Bench</span>${r.bench.map(n => chip(i, n, 0)).join("") || '<span class="hint">none</span>'}</div></div>`).join("")}
+    <div class="row" style="margin-top:10px"><button class="small" id="resetPlan"${edited ? "" : " disabled"}>Reset to plan</button><span class="hint">${edited ? "Edited by coach" : "No changes yet"}</span></div>`;
+  $("resetPlan").onclick = () => { applyLineups(p.orig.map(l => l.slice())); toast("Back to the original plan"); };
+}
+function applyLineups(lineups) {
+  const keep = Object.fromEntries(META.map(k => [k, last[k]]));
+  last = Object.assign(SubEngine.rebuild(last, lineups), keep);
+  editSel = null;
+  saveToSeason(); renderCard(); renderEditor(); refreshDetails();
+}
+function onEditTap(e) {
+  const b = e.target.closest("[data-ei]"); if (!b) return;
+  const i = +b.dataset.ei, n = b.dataset.en;
+  if (!editSel || editSel.i !== i) { if (editSel && editSel.i !== i) toast("Pick the second player in the same stint"); editSel = { i, name: n }; renderEditor(); return; }
+  if (editSel.name === n) { editSel = null; renderEditor(); return; }
+  const lineups = last.rows.map(r => r.lineup.slice()), L = lineups[i], a = editSel.name;
+  const ia = L.indexOf(a), ib = L.indexOf(n);
+  if (ia < 0 && ib < 0) { editSel = { i, name: n }; renderEditor(); toast("Both are on the bench. Pick someone on court."); return; }
+  if (ia >= 0 && ib >= 0) { L[ia] = n; L[ib] = a; } else if (ia >= 0) L[ia] = n; else L[ib] = a;
+  applyLineups(lineups);
+  toast(ia >= 0 && ib >= 0 ? `${a} and ${n} traded positions` : `${ia >= 0 ? n : a} in for ${ia >= 0 ? a : n}`);
+}
+
 // Season math
 const seasonExtra = skip => SubEngine.seasonExtra(S.games.filter(g => !skip || g.name !== skip).map(g => ({ stints: g.stints })));
 function renderSeason() {
@@ -379,26 +423,19 @@ function runPlan() {
     try {
       last = SubEngine.plan(players, { quarterMinutes: +S.team.qm || 7, periods: S.team.periods === 2 ? 2 : 4, spq: +S.spq || undefined, groups: S.team.groups, mustStart: S.team.starters,
         avoid: S.team.pairs.filter(p => p[0] && p[1]), seasonExtra: seasonExtra(gameName()), boost: S.boost, boostEven: S.boostEven, seed: gameName(), timeMs: 4000 });
-      last.game = gameTitle(); last.dateText = niceDate(S.date || todayISO()); last.gameKey = gameName(); last.qm = +S.team.qm || 7; last.fmtText = `${last.qm}-minute ${last.periods === 2 ? "halves" : "quarters"}`; last.P = last.periods === 2 ? "H" : "Q"; last.out = names().filter(n => !S.here.includes(n));
+      last.game = gameTitle(); last.dateText = niceDate(S.date || todayISO()); last.gameKey = gameName(); last.qm = +S.team.qm || 7; last.fmtText = `${last.qm}-minute ${last.periods === 2 ? "halves" : "quarters"}`; last.P = last.periods === 2 ? "H" : "Q"; last.out = names().filter(n => !S.here.includes(n)); last.orig = last.rows.map(r => r.lineup.slice()); editSel = null;
       showPlan(); saveToSeason();
       if (innerWidth < 860) $("out").scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (e) { last = null; $("out").innerHTML = `<div class="warn"><b>Couldn't build a plan.</b> ${esc(e.message)}</div>`; }
   }, 30);
 }
 
-function showPlan() {
+function refreshDetails() {
   const p = last, f = SubEngine.fmt;
   const anyOop = p.rows.some(r => r.oop.length), extra = p.roster.some(r => r.thisGame);
   const ratings = p.rows.map(r => r.rating);
-  $("out").innerHTML = `<div class="card">
-    <button class="go noprint" id="photoBtn" style="margin:0 0 10px">Download as photo</button>
-    <p class="hint noprint" style="text-align:center;margin:0 0 6px">A stint is one stretch of play between subs (${f(p.stintMinutes)} here). Every player gets ${Math.min(...p.roster.map(r => r.stints)) === Math.max(...p.roster.map(r => r.stints)) ? `the same number of stints (${p.roster[0].stints})` : `${Math.min(...p.roster.map(r => r.stints))} or ${Math.max(...p.roster.map(r => r.stints))} stints`}.</p>
-    <p class="hint noprint" id="photoHint" style="text-align:center;margin:0 0 10px">On iPhone, tap Download as photo, then Save Image to add it to Photos.</p>
-    <img id="cardImg" alt="Lineup card" style="width:100%;max-width:640px;display:block;margin:0 auto;border-radius:10px;border:1px solid var(--line);-webkit-touch-callout:default">
-    ${p.warnings.map(w => `<div class="warn">${esc(w)}</div>`).join("")}
-    <div class="row noprint" style="justify-content:center;margin:12px 0"><button class="small" id="printBtn">Print</button></div>
-    <details class="noprint-details"><summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">Full plan details (bench, sub in/out, season)</summary>
-    <h2>${esc(p.game)}</h2><p class="meta" style="margin-bottom:0">${esc(p.dateText)}</p>
+  $("stintHint").innerHTML = `A stint is one stretch of play between subs (${f(p.stintMinutes)} here). Every player gets ${Math.min(...p.roster.map(r => r.stints)) === Math.max(...p.roster.map(r => r.stints)) ? `the same number of stints (${p.roster[0].stints})` : `${Math.min(...p.roster.map(r => r.stints))} or ${Math.max(...p.roster.map(r => r.stints))} stints`}.`;
+  $("details").innerHTML = `    <h2>${esc(p.game)}</h2><p class="meta" style="margin-bottom:0">${esc(p.dateText)}</p>
     <p class="meta">${p.roster.length} players · ${p.fmtText} · sub every ${f(p.stintMinutes)} of game clock, on the nearest dead ball</p>
     <div class="scroll"><table class="stack"><thead><tr><th>${p.periods === 2 ? "Half" : "Qtr"}</th><th>Clock</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>Bench</th><th>Sub in</th><th>Sub out</th></tr></thead><tbody>
     ${p.rows.map((r, i) => `<tr class="${(r.q % 2) ? "q-odd" : ""}"><td>${p.P}${r.q}</td><td>${r.from}</td>${r.lineup.map(n => `<td class="pos${r.oop.includes(n) ? " oop" : ""}">${esc(n)}${r.oop.includes(n) ? "*" : ""}</td>`).join("")}<td>${esc(r.bench.join(", ")) || "-"}</td><td class="inn">${i === 0 ? "Start" : esc(r.in.join(", ")) || "-"}</td><td class="outt">${esc(r.out.join(", ")) || "-"}</td></tr>`).join("")}
@@ -409,9 +446,25 @@ function showPlan() {
     ${p.roster.map(r => `<tr><td class="l"><b>${esc(r.name)}</b></td><td>${r.positions.join(", ")}</td><td>${f(r.minutes)}</td><td>${esc(r.thisGame)}</td><td>${esc(r.season)}</td></tr>`).join("")}
     </tbody></table></div>
     <p class="hint">${p.out.length ? `Out: ${esc(p.out.join(", "))}. ` : ""}${extra ? "This game: Catch-up = was behind for the season, Tie-break = teammates tied so lineup fit decided, Boost = coach pick. " : ""}Season = stints ahead (+) or behind (-) the typical teammate if played as planned. Lineup strength ranges ${Math.min(...ratings)} to ${Math.max(...ratings)}.</p>
+`;
+}
+function showPlan() {
+  const p = last, f = SubEngine.fmt;
+  $("out").innerHTML = `<div class="card">
+    <button class="go noprint" id="photoBtn" style="margin:0 0 10px">Download as photo</button>
+    <p class="hint noprint" id="stintHint" style="text-align:center;margin:0 0 6px"></p>
+    <p class="hint noprint" id="photoHint" style="text-align:center;margin:0 0 10px">On iPhone, tap Download as photo, then Save Image to add it to Photos.</p>
+    <img id="cardImg" alt="Lineup card" style="width:100%;max-width:640px;display:block;margin:0 auto;border-radius:10px;border:1px solid var(--line);-webkit-touch-callout:default">
+    ${p.warnings.map(w => `<div class="warn">${esc(w)}</div>`).join("")}
+    <div class="row noprint" style="justify-content:center;margin:12px 0"><button class="small" id="editBtn">Change lineup</button><button class="small" id="printBtn">Print</button></div>
+    <div id="editor" class="noprint" hidden></div>
+    <details class="noprint-details"><summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">Full plan details (bench, sub in/out, season)</summary>
+    <div id="details"></div>
     </details>
   </div>`;
-  renderCard();
+  renderCard(); refreshDetails();
+  $("editBtn").onclick = () => { const el = $("editor"); el.hidden = !el.hidden; $("editBtn").textContent = el.hidden ? "Change lineup" : "Done changing"; if (!el.hidden) { renderEditor(); el.scrollIntoView({ behavior: "smooth", block: "start" }); } };
+  $("editor").onclick = onEditTap;
   $("photoBtn").onclick = savePhoto;
   $("printBtn").onclick = () => { try { window.print(); } catch (e) {} setTimeout(() => toast("If nothing opened, use Download as photo instead"), 600); };
 }
