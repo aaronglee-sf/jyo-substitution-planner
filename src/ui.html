@@ -41,6 +41,7 @@ header h1 span{color:#fff}
 #teamName{font-size:15px;opacity:.9;margin:4px 0 0}
 nav{display:flex;gap:4px}
 nav a{color:#fff;text-decoration:none;padding:10px 16px;border-radius:10px 10px 0 0;font-weight:600;min-height:44px;display:flex;align-items:center}
+@media (max-width:520px){nav a{padding:10px 10px;font-size:15px}}.faq details{margin:8px 0}.faq summary{padding:12px 40px 12px 14px}.faq details p{margin:10px 14px 14px;line-height:1.5}.faq a{color:var(--redink);font-weight:600}
 nav a[aria-current]{background:var(--bg);color:var(--redink)}
 main{max-width:1240px;margin:auto;padding:20px 16px 60px}
 section[hidden]{display:none}
@@ -117,6 +118,7 @@ details[open]>summary{margin-bottom:12px}details[open]>summary::after{transform:
       <a href="#game" data-v="game">Game day</a>
       <a href="#team" data-v="team">Team &amp; rules</a>
       <a href="#season" data-v="season">Season</a>
+      <a href="#faq" data-v="faq">FAQ</a>
     </nav>
   </div>
 </header>
@@ -198,8 +200,29 @@ details[open]>summary{margin-bottom:12px}details[open]>summary::after{transform:
     <div id="games"></div>
   </div>
 </section>
+<section id="faq" hidden>
+  <div class="panel faq">
+    <h2>FAQ</h2>
+    <p class="hint">Quick answers for coaches. Still stuck, or have an idea? Email <a href="mailto:president@sanmateojyo.org?subject=JYO%20Team%20Substitution%20Planner">president@sanmateojyo.org</a>.</p>
+    <details><summary>What's a stint?</summary><p>One stretch of playing time between substitutions. With 7-minute quarters you sub at the 3:30 mark, so each quarter has 2 stints. Every player gets the same number of stints, or within one when the numbers don't split evenly.</p></details>
+    <details><summary>How fast is planning on game day?</summary><p>Tap who's here, add the opponent and date, and tap <b>Plan the rotation</b>. The lineup card is ready in a few seconds.</p></details>
+    <details><summary>Why does one player get an extra stint?</summary><p>Some team sizes can't split evenly (for example 9 players). The extra stints go to players who are behind for the season, so things even out over several games. That's why we call it a playing time equalizer.</p></details>
+    <details><summary>How do absences count?</summary><p>A missed game never counts against a player. Each player is only compared with teammates in the games they were there for.</p></details>
+    <details><summary>Do I need to do anything after the game?</summary><p>No. Every game you plan is saved to the Season tab automatically, and we assume it was played as planned. Planning the same opponent and date again replaces it. You can delete a test or cancelled game on the Season tab.</p></details>
+    <details><summary>What does "Keep at least one on the court" do?</summary><p>Pick 2 or more players and one of them will be on the court in every stint, like your ball handlers or your rebounders. You can give the group a name. If only one of them shows up, the rule turns off for that game so that player isn't stuck playing the whole time.</p></details>
+    <details><summary>What does "Keep apart" do?</summary><p>Pick 2 players the planner should try not to put on the court together. It's a preference, not a promise, because equal playing time always comes first.</p></details>
+    <details><summary>Do I have to fill in positions and skill ratings?</summary><p>No, both are optional. Positions help the planner put a balanced five on the court, and ratings (1 to 3, blank means 2) help it avoid stacking all your strongest or newest players together.</p></details>
+    <details><summary>Can I change the lineup the planner made?</summary><p>Yes. Tap <b>Change lineup</b>, then tap two players in the same stint to swap them. Minutes, season numbers and the card all update. Tap <b>Reset to original</b> to undo.</p></details>
+    <details><summary>How do I save the card to my phone?</summary><p>Tap <b>Download as photo</b>. On iPhone, choose <b>Save Image</b> from the share sheet and it goes into Photos.</p></details>
+    <details><summary>Can I print it?</summary><p>Yes. Tap <b>Print</b> and you get the lineup card on one page.</p></details>
+    <details><summary>Where is my team saved?</summary><p>Only on this phone or computer, in this browser. Nothing goes to a server and there's no login. Clearing your browser history or website data will erase your team and season, so avoid that during the season.</p></details>
+    <details><summary>Can my assistant coach use it too?</summary><p>Yes, but each phone keeps its own copy. They'll need to enter the roster on their phone, and games planned on one phone won't show on the other. We suggest one coach does the planning.</p></details>
+    <details><summary>How do I put it on my home screen?</summary><p>On iPhone, open the link in Safari, tap the Share button, then <b>Add to Home Screen</b>. It opens like an app, and your data stays the same.</p></details>
+    <details><summary>How do I get the latest version?</summary><p>Refresh the page. The version date at the bottom of the screen tells you which one you have.</p></details>
+  </div>
+</section>
 </main>
-<p class="hint" style="text-align:center;padding:0 16px 24px">Version: Dec 12, 7:15 PM. If you don't see the latest changes, refresh the page.</p>
+<p class="hint" style="text-align:center;padding:0 16px 24px">Version: Dec 12, 7:25 PM. If you don't see the latest changes, refresh the page.</p>
 <div class="toast" id="toast" role="status"></div>
 <script>
 /*ENGINE*/
@@ -232,7 +255,7 @@ const names = () => S.team.players.map(p => p.name);
 const toast = msg => { const t = $("toast"); t.textContent = msg; t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 1800); };
 
 function route() {
-  const v = ["game", "team", "season"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "game";
+  const v = ["game", "team", "season", "faq"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "game";
   for (const s of document.querySelectorAll("main section")) s.hidden = s.id !== v;
   for (const a of document.querySelectorAll("nav a")) a.toggleAttribute("aria-current", a.dataset.v === v);
   render();
