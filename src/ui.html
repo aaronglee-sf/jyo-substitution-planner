@@ -128,7 +128,7 @@ details[open]>summary{margin-bottom:12px}details[open]>summary::after{transform:
     <div class="panel" id="controls">
       <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Plan a game</h2><button class="small" id="newGame" title="Clears opponent, date and who's here. Keeps roster, rules and season.">New Game</button></div>
       <div class="two">
-        <div><label for="gName">Opponent</label><input id="gName" placeholder="Tigers" autocomplete="off"></div>
+        <div><label for="gName">Opponent</label><input id="gName" placeholder="Opposing Team" autocomplete="off"></div>
         <div><label for="gDate">Date</label><input id="gDate" type="date"></div>
       </div>
       <div>
@@ -222,7 +222,7 @@ details[open]>summary{margin-bottom:12px}details[open]>summary::after{transform:
   </div>
 </section>
 </main>
-<p class="hint" style="text-align:center;padding:0 16px 24px">Version: Dec 12, 7:35 PM. If you don't see the latest changes, refresh the page.</p>
+<p class="hint" style="text-align:center;padding:0 16px 24px">Version: Dec 12, 7:45 PM. If you don't see the latest changes, refresh the page.</p>
 <div class="toast" id="toast" role="status"></div>
 <script>
 /*ENGINE*/
@@ -491,8 +491,8 @@ function renderSeason() {
 
 function todayISO() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
 function niceDate(iso) { const [y, m, d] = (iso || todayISO()).split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }); }
-const gameTitle = () => `${(S.team.name || "JYO").trim()} vs. ${(S.game || "").trim() || "Opponent"}`;
-const gameName = () => `${(S.game || "").trim() ? "vs. " + S.game.trim() : "Game"} · ${niceDate(S.date || todayISO())}`;
+const gameTitle = () => `${(S.team.name || "JYO").trim()} vs. ${(S.game || "").trim() || "Opposing Team"}`;
+const gameName = () => `vs. ${(S.game || "").trim() || "Opposing Team"} · ${niceDate(S.date || todayISO())}`;
 function saveToSeason() { // every planned game counts as played; re-planning the same opponent + date replaces it
   const p = last; if (!p) return;
   const name = p.gameKey, i = S.games.findIndex(x => x.name === name), old = i >= 0 ? S.games[i] : null;
