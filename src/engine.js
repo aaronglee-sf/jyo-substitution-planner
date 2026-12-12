@@ -192,15 +192,16 @@ const SubEngine = (() => {
     const budget = o.timeMs || 4000;
     // Equal time comes first: a group with only one player here would force him to play the whole game.
     const warnings = [];
-    o = { ...o, groups: (o.groups || []).filter(g => {
-      const here = g.filter(p => names.includes(p));
-      if (here.length === 1) warnings.push(`Only ${here[0]} is here from "${g.join(" or ")}", so that rule is off for this game (keeps playing time equal).`);
+    const gn = o.groupNames || [], keepG = (o.groups || []).map((g, gi) => {
+      const here = g.filter(p => names.includes(p)), nm = (gn[gi] || "").trim(), lbl = nm ? `the ${nm} rule (${g.join(" or ")})` : `"${g.join(" or ")}"`;
+      if (here.length === 1) warnings.push(`Only ${here[0]} is here from ${lbl}, so that rule is off for this game (keeps playing time equal).`);
       if (here.length > 1 && here.length * Math.ceil(k * 5 / n) < k) {
-        warnings.push(`With ${n} players, ${here.join(" and ")} can't cover every stint on equal time, so "${g.join(" or ")}" is off for this game.`);
+        warnings.push(`With ${n} players, ${here.join(" and ")} can't cover every stint on equal time, so ${lbl} is off for this game.`);
         return false;
       }
       return here.length !== 1;
-    }) };
+    });
+    o = { ...o, groups: (o.groups || []).filter((_, i) => keepG[i]), groupNames: (o.groups || []).map((_, i) => gn[i] || "").filter((_, i) => keepG[i]) };
     let res = null;
     const { target, tie } = sitTargets(names, k, off, o);
     let targetUsed = target;
