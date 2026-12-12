@@ -68,7 +68,7 @@ td.l{text-align:left}
 .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-top:20px}
 .group{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 textarea{font:13px/1.4 ui-monospace,monospace;width:100%;min-height:110px;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--card);color:var(--ink)}
-#otherFmt[hidden],#seasonDot[hidden]{display:none!important}
+#otherFmt[hidden]{display:none!important}
 #shot{position:fixed;inset:0;background:rgb(0 0 0/.7);z-index:10;overflow:auto;padding:16px}#shot[hidden]{display:none}
 .shotbox{max-width:560px;margin:auto;background:var(--bg);border-radius:14px;padding:14px}
 #shotImg{width:100%;display:block;border-radius:8px;-webkit-touch-callout:default;user-select:auto}
@@ -87,7 +87,7 @@ textarea{font:13px/1.4 ui-monospace,monospace;width:100%;min-height:110px;border
     <nav>
       <a href="#game" data-v="game">Game day</a>
       <a href="#team" data-v="team">Team &amp; rules</a>
-      <a href="#season" data-v="season">Season<span id="seasonDot" hidden style="width:9px;height:9px;border-radius:50%;background:#fff;margin-left:6px;display:inline-block"></span></a>
+      <a href="#season" data-v="season">Season</a>
     </nav>
   </div>
 </header>
@@ -96,7 +96,6 @@ textarea{font:13px/1.4 ui-monospace,monospace;width:100%;min-height:110px;border
   <div class="grid">
     <div class="panel" id="controls">
       <h2>Plan a game</h2>
-      <div id="gameReminder"></div>
       <div class="two">
         <div><label for="gName">Opponent</label><input id="gName" placeholder="Tigers" autocomplete="off"></div>
         <div><label for="gDate">Date</label><input id="gDate" type="date"></div>
@@ -118,7 +117,7 @@ textarea{font:13px/1.4 ui-monospace,monospace;width:100%;min-height:110px;border
       <div class="chips" id="here"></div>
       <button class="go" id="planBtn">Plan the rotation</button>
       <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">More options</summary>
-      <label for="gSpq">Number of stints</label><select id="gSpq"><option value="">Auto (recommended)</option><option value="2">8 per game</option><option value="3">12 per game</option></select>
+      <label for="gSpq">Number of stints</label><p class="hint" style="margin-top:0">A stint is one stretch of play between subs.</p><select id="gSpq"><option value="">Auto (recommended)</option><option value="2">8 per game</option><option value="3">12 per game</option></select>
       <label>Boost (optional)</label>
       <p class="hint">First in line for any extra stint. Use for a player who got less time lately.</p>
       <div class="chips" id="boost"></div>
@@ -175,8 +174,9 @@ textarea{font:13px/1.4 ui-monospace,monospace;width:100%;min-height:110px;border
 <section id="season" hidden>
   <div class="panel">
     <h2>Season playing time</h2>
-    <p class="hint">Games save here automatically when you save the photo, copy or print a plan. After the game, change a player to "1 stint less" or "1 stint more" only if their time changed unexpectedly (fouls, injury, late). Players behind for the season get the extra stints first.</p>
-    <div id="reviewNote"></div><div id="standing"></div>
+    <p class="hint"><b>What's a stint?</b> One stretch of playing time between substitutions. With 7-minute quarters, subs happen at the 3:30 mark, so each quarter has 2 stints of 3:30. Fair time means every player plays the same number of stints.</p>
+    <p class="hint">Games save here automatically when you download the photo, copy or print a plan. When a game can't split evenly (for example 9 players), the extra stints go to players who are behind for the season.</p>
+    <div id="standing"></div>
     <div id="games"></div>
   </div>
 </section>
@@ -630,17 +630,14 @@ function fallbackSave() {
 }
 
 // Season math
-const seasonExtra = skip => SubEngine.seasonExtra(S.games.filter(g => !skip || g.name !== skip));
+const seasonExtra = skip => SubEngine.seasonExtra(S.games.filter(g => !skip || g.name !== skip).map(g => ({ stints: g.stints })));
 function renderSeason() {
-  const ex = seasonExtra(), all = names(), todo = S.games.filter(g => g.reviewed === false);
-  $("seasonDot").hidden = !todo.length;
-  $("reviewNote").innerHTML = todo.length ? `<div class="warn"><b>After the game:</b> did anyone play more or less than planned (fouls, injury, late)? Change just those players below, then tap <b>Done</b>. If it went as planned, just tap Done.</div>` : "";
-  $("gameReminder").innerHTML = todo.filter(g => g.saved !== new Date().toLocaleDateString()).length ? `<div class="warn"><a href="#season" style="color:inherit;font-weight:600">Check playing time from your last game</a> so the season stays fair.</div>` : "";
+  const ex = seasonExtra(), all = names();
   const vals = all.map(n => ex[n] || 0).sort((a, b) => a - b), mid = vals[Math.floor((vals.length - 1) / 2)] || 0;
   const lbl = d => d === 0 ? "Even" : `${d > 0 ? "+" : ""}${d} stint${Math.abs(d) > 1 ? "s" : ""}`;
   $("standing").innerHTML = S.games.length ? `<h3 style="font-size:20px;margin:10px 0">Ahead or behind the typical teammate</h3><div class="chips">${all.map(n => { const d = (ex[n] || 0) - mid; return `<span class="chip" style="color:${d < 0 ? "var(--ball)" : "var(--ink)"}">${esc(n)}: ${lbl(d)}</span>`; }).join("")}</div>` : `<p class="hint">No games yet. A game is saved here when you save its photo, copy it or print it.</p>`;
-  $("games").innerHTML = S.games.map((g, gi) => `<div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3 style="font-size:22px">${esc(g.name || "Game " + (gi + 1))}</h3><div class="row">${g.reviewed === false ? `<button class="small" data-done="${gi}" style="background:var(--red);border-color:var(--red);color:#fff">Done</button>` : `<span class="hint">Checked</span>`}<button class="small" data-delgame="${gi}">Delete game</button></div></div>
-    <div class="scroll"><table class="stack"><thead><tr><th>Player</th><th>Planned stints</th><th>What happened</th></tr></thead><tbody>${Object.entries(g.stints).map(([n, s]) => `<tr><td class="l">${esc(n)}</td><td>${s}</td><td><select data-game="${gi}" data-n="${esc(n)}" style="max-width:200px">${[[0, "As planned"], [-1, "1 stint less"], [1, "1 stint more"]].map(([v, l]) => `<option value="${v}"${((g.adj || {})[n] || 0) === v ? " selected" : ""}>${l}</option>`).join("")}</select></td></tr>`).join("")}</tbody></table></div></div>`).join("");
+  $("games").innerHTML = S.games.length ? `<h3 style="font-size:20px;margin:18px 0 6px">Games</h3>` + S.games.map((g, gi) => `<div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between"><h3 style="font-size:22px">${esc(g.name || "Game " + (gi + 1))}</h3><button class="small" data-delgame="${gi}">Delete game</button></div>
+    <p class="hint" style="margin:6px 0 0">Stints played: ${Object.entries(g.stints).map(([n, st]) => `${esc(n)}: ${st}`).join(" · ")}</p></div>`).join("") : "";
 }
 
 function todayISO() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
@@ -650,8 +647,7 @@ const gameName = () => `${(S.game || "").trim() ? "vs. " + S.game.trim() : "Game
 function saveToSeason(quiet) {
   const p = last; if (!p) return;
   const name = p.gameKey, i = S.games.findIndex(x => x.name === name), old = i >= 0 ? S.games[i] : null;
-  const adj = {}; if (old) for (const r of p.roster) if (old.adj && old.adj[r.name]) adj[r.name] = old.adj[r.name];
-  const g = { name, stints: Object.fromEntries(p.roster.map(r => [r.name, r.stints])), adj, reviewed: false, saved: new Date().toLocaleDateString() };
+  const g = { name, stints: Object.fromEntries(p.roster.map(r => [r.name, r.stints])), saved: new Date().toLocaleDateString() };
   if (old) S.games[i] = g; else S.games.push(g);
   save(); renderSeason(); markSaved();
   if (!quiet) toast(old ? "Updated this game in the season" : "Saved to season");
@@ -683,6 +679,7 @@ function showPlan() {
   const ratings = p.rows.map(r => r.rating);
   $("out").innerHTML = `<div class="card">
     <button class="go noprint" id="photoBtn" style="margin:0 0 10px">Download as photo</button>
+    <p class="hint noprint" style="text-align:center;margin:0 0 6px">A stint is one stretch of play between subs (${f(p.stintMinutes)} here). Every player gets ${Math.min(...p.roster.map(r => r.stints)) === Math.max(...p.roster.map(r => r.stints)) ? `the same number of stints (${p.roster[0].stints})` : `${Math.min(...p.roster.map(r => r.stints))} or ${Math.max(...p.roster.map(r => r.stints))} stints`}.</p>
     <p class="hint noprint" id="photoHint" style="text-align:center;margin:0 0 10px">On iPhone, tap Download as photo, then Save Image to add it to Photos.</p>
     <img id="cardImg" alt="Lineup card" style="width:100%;max-width:640px;display:block;margin:0 auto;border-radius:10px;border:1px solid var(--line);-webkit-touch-callout:default">
     ${p.warnings.map(w => `<div class="warn">${esc(w)}</div>`).join("")}
@@ -804,9 +801,7 @@ $("loadSample").onclick = e => {
   if (!sampleArmed) { sampleArmed = true; e.target.textContent = "Tap again to replace your team"; setTimeout(() => { sampleArmed = false; e.target.textContent = "Start from sample team"; }, 3000); return; }
   S = structuredClone(SAMPLE); last = null; save(); render(); toast("Sample team loaded");
 };
-$("games").onchange = e => { const t = e.target; if (t.dataset.game === undefined) return; const g = S.games[+t.dataset.game]; g.adj = g.adj || {}; g.adj[t.dataset.n] = +t.value; save(); renderSeason(); };
 $("games").onclick = e => {
-  const d = e.target.closest("[data-done]"); if (d) { S.games[+d.dataset.done].reviewed = true; save(); renderSeason(); toast("Thanks, season updated"); return; }
   const b = e.target.closest("[data-delgame]"); if (b) { S.games.splice(+b.dataset.delgame, 1); save(); renderSeason(); }
 };
 route();
