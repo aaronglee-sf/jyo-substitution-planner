@@ -105,7 +105,7 @@ details[open]>summary{margin-bottom:12px}details[open]>summary::after{transform:
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 @media(max-width:600px){#hdrLogo{height:52px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
-@media print{details{display:block}details>*{display:block!important}#cardImg{display:none!important}header,nav,.noprint,#controls{display:none!important}main{padding:0}.grid{display:block}.card{border:0;padding:0}body{background:#fff;color:#000}th{-webkit-print-color-adjust:exact;print-color-adjust:exact}tbody tr.q-odd td{-webkit-print-color-adjust:exact;print-color-adjust:exact}section:not(#game){display:none!important}}
+@page{margin:0.4in}@media print{html,body{background:#fff!important;margin:0;padding:0}body *{visibility:hidden!important}header,nav,footer,.toast,#controls,section:not(#game),body>p.hint{display:none!important}#cardImg,#cardImg *{visibility:visible!important}main,section#game,.grid,#out,#out .card{display:block!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:#fff!important}#out .card>:not(#cardImg),.grid>:not(#out){display:none!important}#cardImg{margin:0 auto!important;width:auto!important;max-width:100%!important;max-height:calc(100vh - 2px)!important;border:0!important;border-radius:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;break-inside:avoid}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -199,7 +199,7 @@ details[open]>summary{margin-bottom:12px}details[open]>summary::after{transform:
   </div>
 </section>
 </main>
-<p class="hint" style="text-align:center;padding:0 16px 24px">Version: Dec 12, 7:05 PM. If you don't see the latest changes, refresh the page.</p>
+<p class="hint" style="text-align:center;padding:0 16px 24px">Version: Dec 12, 7:15 PM. If you don't see the latest changes, refresh the page.</p>
 <div class="toast" id="toast" role="status"></div>
 <script>
 /*ENGINE*/
@@ -538,7 +538,7 @@ function showPlan() {
   $("editBtn").onclick = () => { const el = $("editor"); el.hidden = false; $("editBtn").hidden = true; renderEditor(); el.scrollIntoView({ behavior: "smooth", block: "start" }); };
   $("editor").onclick = onEditTap;
   $("photoBtn").onclick = savePhoto;
-  $("printBtn").onclick = () => { try { window.print(); } catch (e) {} setTimeout(() => toast("If nothing opened, use Download as photo instead"), 600); };
+  $("printBtn").onclick = () => { try { window.print(); } catch (e) {} };
 }
 
 function planText() {
