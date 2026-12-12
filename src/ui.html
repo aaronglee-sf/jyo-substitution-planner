@@ -76,7 +76,7 @@ textarea{font:13px/1.4 ui-monospace,monospace;width:100%;min-height:110px;border
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 @media(max-width:600px){#hdrLogo{height:52px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
-@media print{header,nav,.noprint,#controls{display:none!important}main{padding:0}.grid{display:block}.card{border:0;padding:0}body{background:#fff;color:#000}th{-webkit-print-color-adjust:exact;print-color-adjust:exact}tbody tr.q-odd td{-webkit-print-color-adjust:exact;print-color-adjust:exact}section:not(#game){display:none!important}}
+@media print{details{display:block}details>*{display:block!important}#cardImg{display:none!important}header,nav,.noprint,#controls{display:none!important}main{padding:0}.grid{display:block}.card{border:0;padding:0}body{background:#fff;color:#000}th{-webkit-print-color-adjust:exact;print-color-adjust:exact}tbody tr.q-odd td{-webkit-print-color-adjust:exact;print-color-adjust:exact}section:not(#game){display:none!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -97,8 +97,10 @@ textarea{font:13px/1.4 ui-monospace,monospace;width:100%;min-height:110px;border
     <div class="panel" id="controls">
       <h2>Plan a game</h2>
       <div id="gameReminder"></div>
-      <label for="gName">Game</label>
-      <input id="gName" placeholder="vs Tigers, Sun 12/13">
+      <div class="two">
+        <div><label for="gName">Opponent</label><input id="gName" placeholder="Tigers" autocomplete="off"></div>
+        <div><label for="gDate">Date</label><input id="gDate" type="date"></div>
+      </div>
       <div>
         <label>Game format</label>
         <div class="chips" id="fmt">
@@ -131,7 +133,7 @@ textarea{font:13px/1.4 ui-monospace,monospace;width:100%;min-height:110px;border
   <div class="panel">
     <div class="row" style="justify-content:space-between">
       <h2>Roster</h2>
-      <div class="row"><label for="tName" style="margin:0">Team name</label><input id="tName" style="width:240px"></div>
+      <div class="row"><label for="tName" style="margin:0">Team name</label><input id="tName" style="width:240px" placeholder="JYO 8th Grade Boys"></div>
     </div>
     <p class="hint"><b>Positions:</b> tap once for a main position (dark), twice for "can play" (light), three times to clear.<br><b>Skill ratings (Optional):</b> 1 developing, 2 solid, 3 team strength. Leave "–" to skip; the player counts as solid. Playing time stays equal either way; ratings only help balance each lineup.</p>
     <div class="scroll"><table class="ptable">
@@ -179,7 +181,6 @@ textarea{font:13px/1.4 ui-monospace,monospace;width:100%;min-height:110px;border
   </div>
 </section>
 </main>
-<div id="shot" hidden><div class="shotbox"><div class="row" style="justify-content:space-between;margin-bottom:8px"><b>Lineup card</b><div class="row"><button class="small" id="shotSave">Save image</button><button class="small" id="shotClose">Close</button></div></div><p class="hint" id="shotHint">iPhone: press and hold the card, then tap Save to Photos. If that menu doesn't appear, tap Save image. Chromebook: tap Save image.</p><img id="shotImg" alt="Lineup card"></div></div>
 <div class="toast" id="toast" role="status"></div>
 <script>
 /*ENGINE*/
@@ -190,7 +191,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 const CATS = [["bh", "Handle"], ["sc", "Score"], ["reb", "Rebound"], ["def", "Defense"]];
 
 const SAMPLE = {
-  team: { name: "Sample team", qm: 7,
+  team: { name: "JYO Team", qm: 7,
     players: [
       ["Player 1", 3, 2, 1, 2, { 1: 0, 2: 1 }], ["Player 2", 3, 2, 2, 2, { 1: 0, 2: 1 }], ["Player 3", 2, 3, 2, 2, { 2: 0, 3: 1 }],
       ["Player 4", 2, 3, 2, 3, { 3: 0, 1: 1, 4: 1 }], ["Player 5", 1, 2, 1, 2, { 2: 0, 3: 1 }], ["Player 6", 2, 2, 1, 1, { 2: 0, 3: 1 }],
@@ -204,6 +205,7 @@ let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
 if (!S || !S.team) S = structuredClone(SAMPLE);
 // Earlier sample used first names: swap an untouched copy for the numbered sample
+if (S.team.name === "Sample team" && S.team.players.map(p => p.name).join() === "Player 1,Player 2,Player 3,Player 4,Player 5,Player 6,Player 7,Player 8,Player 9,Player 10") S.team.name = "JYO Team";
 if (S.team.name === "Sample team" && S.team.players.map(p => p.name).join() === "Kai,Mason,Leo,Daniel,Ethan,Noah,Ryo,Jordan,Sam,Ben") { const g = S.games; S = structuredClone(SAMPLE); if (g && g.length) S.games = []; }
 let last = null; // last plan
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -230,7 +232,7 @@ function render() {
   S.here = S.here.filter(n => all.includes(n));
   S.boost = S.boost.filter(n => S.here.includes(n));
   // Game day
-  $("gName").value = S.game || ""; const per = S.team.periods === 2 ? 2 : 4, qm = +S.team.qm || 7, key = `${per}-${qm}`;
+  $("gName").value = S.game || ""; $("gDate").value = S.date || todayISO(); const per = S.team.periods === 2 ? 2 : 4, qm = +S.team.qm || 7, key = `${per}-${qm}`;
   const preset = ["4-7", "4-9", "2-20"].includes(key) && !S.fmtOther;
   for (const b of document.querySelectorAll("#fmt [data-fmt]")) b.setAttribute("aria-pressed", preset ? b.dataset.fmt === key : b.dataset.fmt === "other");
   $("otherFmt").hidden = preset; $("gPer").value = per; $("gQm").value = qm; $("gSpq").value = S.spq || ""; $("boostEven").checked = !!S.boostEven;
@@ -275,9 +277,10 @@ async function drawCard(p) {
   let tx = M;
   if (logo) { const h = 150, w = Math.min(300, logo.width * h / logo.height); x.fillStyle = "#fff"; x.beginPath(); x.roundRect(M - 10, (HEAD - h) / 2 - 10, w + 20, h + 20, 16); x.fill(); x.drawImage(logo, M, (HEAD - h) / 2, w, h); tx = M + w + 36; }
   x.fillStyle = "#fff"; x.textBaseline = "alphabetic";
-  fit(p.game || "Lineup card", W - tx - M, 64, 700, '"Barlow Condensed"'); x.fillText(p.game || "Lineup card", tx, 100);
-  x.font = "400 28px Barlow"; x.globalAlpha = .9;
-  x.fillText(`${R} players · ${p.fmtText} · sub every ${f(p.stintMinutes)}`, tx, 145, W - tx - M);
+  fit(p.game, W - tx - M, 64, 700, '"Barlow Condensed"'); x.fillText(p.game, tx, 88);
+  x.font = "600 32px Barlow"; x.fillText(p.dateText, tx, 134, W - tx - M);
+  x.font = "400 24px Barlow"; x.globalAlpha = .85;
+  x.fillText(`${R} players · ${p.fmtText} · sub every ${f(p.stintMinutes)}`, tx, 172, W - tx - M);
   x.globalAlpha = 1;
   // table header
   let y = HEAD + 30;
@@ -317,21 +320,30 @@ async function drawCard(p) {
 let DL = null; // downloads capability, resolved early so a tap can save right away
 try { window.claude && window.claude.use && window.claude.use("downloads").then(d => { DL = d; }).catch(() => {}); } catch (e) {}
 let shotBlob = null, shotUrl = "";
-async function showPhoto() {
+let cardFile = null;
+async function renderCard() {
   const c = await drawCard(last);
-  shotBlob = await new Promise(r => c.toBlob(r, "image/png"));
+  const blob = await new Promise(r => c.toBlob(r, "image/png"));
+  const name = (last.game + " " + (S.date || todayISO())).replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") + ".png";
   if (shotUrl.startsWith("blob:")) URL.revokeObjectURL(shotUrl);
-  shotUrl = shotBlob ? URL.createObjectURL(shotBlob) : c.toDataURL("image/png");
-  $("shotImg").src = shotUrl; $("shot").hidden = false;
+  shotBlob = blob; shotUrl = blob ? URL.createObjectURL(blob) : c.toDataURL("image/png");
+  cardFile = blob ? new File([blob], name, { type: "image/png" }) : null;
+  const img = $("cardImg"); if (img) img.src = shotUrl;
 }
 function savePhoto() {
-  const name = ((last.game || "lineup-card").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "lineup-card") + ".png";
-  if (DL && shotBlob) {
-    DL.save({ filename: name, data: shotBlob }).then(() => toast("Saved. On iPhone it's in Files: open it, tap Share, then Save Image."), () => toast("Not saved. Press and hold the card instead."));
+  saveToSeason(true);
+  const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  // Phones: the share sheet's "Save Image" puts it straight into Photos
+  if (mobile && cardFile && navigator.canShare && navigator.canShare({ files: [cardFile] })) {
+    navigator.share({ files: [cardFile], title: last.game }).catch(err => { if (err && err.name !== "AbortError") fallbackSave(); });
     return;
   }
-  try { const a = document.createElement("a"); a.href = shotUrl; a.download = name; document.body.append(a); a.click(); a.remove(); } catch (e) {}
-  toast("If nothing saved, press and hold the card, then Save to Photos");
+  fallbackSave();
+}
+function fallbackSave() {
+  const name = cardFile ? cardFile.name : "lineup-card.png";
+  if (DL && shotBlob) { DL.save({ filename: name, data: shotBlob }).then(() => toast("Saved"), () => toast("Not saved. Press and hold the card instead.")); return; }
+  try { const a = document.createElement("a"); a.href = shotUrl; a.download = name; document.body.append(a); a.click(); a.remove(); toast("Downloaded"); } catch (e) { toast("Press and hold the card to save it"); }
 }
 
 // Season math
@@ -348,7 +360,10 @@ function renderSeason() {
     <div class="scroll"><table class="stack"><thead><tr><th>Player</th><th>Planned stints</th><th>What happened</th></tr></thead><tbody>${Object.entries(g.stints).map(([n, s]) => `<tr><td class="l">${esc(n)}</td><td>${s}</td><td><select data-game="${gi}" data-n="${esc(n)}" style="max-width:200px">${[[0, "As planned"], [-1, "1 stint less"], [1, "1 stint more"]].map(([v, l]) => `<option value="${v}"${((g.adj || {})[n] || 0) === v ? " selected" : ""}>${l}</option>`).join("")}</select></td></tr>`).join("")}</tbody></table></div></div>`).join("");
 }
 
-const gameName = () => (S.game || "").trim() || `Game on ${new Date().toLocaleDateString()}`;
+function todayISO() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+function niceDate(iso) { const [y, m, d] = (iso || todayISO()).split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }); }
+const gameTitle = () => `${(S.team.name || "JYO").trim()} vs. ${(S.game || "").trim() || "Opponent"}`;
+const gameName = () => `${(S.game || "").trim() ? "vs. " + S.game.trim() : "Game"} · ${niceDate(S.date || todayISO())}`;
 function saveToSeason(quiet) {
   const p = last; if (!p) return;
   const name = p.gameKey, i = S.games.findIndex(x => x.name === name), old = i >= 0 ? S.games[i] : null;
@@ -371,8 +386,8 @@ function runPlan() {
   setTimeout(() => {
     try {
       last = SubEngine.plan(players, { quarterMinutes: +S.team.qm || 7, periods: S.team.periods === 2 ? 2 : 4, spq: +S.spq || undefined, groups: S.team.groups, mustStart: S.team.starters,
-        avoid: S.team.pairs.filter(p => p[0] && p[1]), seasonExtra: seasonExtra(gameName()), boost: S.boost, boostEven: S.boostEven, seed: S.game || "game", timeMs: 4000 });
-      last.game = S.game; last.gameKey = gameName(); last.qm = +S.team.qm || 7; last.fmtText = `${last.qm}-minute ${last.periods === 2 ? "halves" : "quarters"}`; last.P = last.periods === 2 ? "H" : "Q"; last.out = names().filter(n => !S.here.includes(n));
+        avoid: S.team.pairs.filter(p => p[0] && p[1]), seasonExtra: seasonExtra(gameName()), boost: S.boost, boostEven: S.boostEven, seed: gameName(), timeMs: 4000 });
+      last.game = gameTitle(); last.dateText = niceDate(S.date || todayISO()); last.gameKey = gameName(); last.qm = +S.team.qm || 7; last.fmtText = `${last.qm}-minute ${last.periods === 2 ? "halves" : "quarters"}`; last.P = last.periods === 2 ? "H" : "Q"; last.out = names().filter(n => !S.here.includes(n));
       showPlan();
       if (innerWidth < 860) $("out").scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (e) { last = null; $("out").innerHTML = `<div class="warn"><b>Couldn't build a plan.</b> ${esc(e.message)}</div>`; }
@@ -384,10 +399,14 @@ function showPlan() {
   const anyOop = p.rows.some(r => r.oop.length), extra = p.roster.some(r => r.thisGame);
   const ratings = p.rows.map(r => r.rating);
   $("out").innerHTML = `<div class="card">
-    <div class="row noprint" style="justify-content:flex-end;margin-bottom:6px"><button class="small" id="photoBtn" style="background:var(--red);border-color:var(--red);color:#fff">Save as photo</button><button class="small" id="copyTxt">Copy as text</button><button class="small" id="printBtn">Print</button><button class="small" id="saveGame">Save to season</button></div>
-    <h2>${esc(p.game || "Substitution plan")}</h2>
-    <p class="meta">${p.roster.length} players · ${p.fmtText} · sub every ${f(p.stintMinutes)} of game clock, on the nearest dead ball</p>
+    <button class="go noprint" id="photoBtn" style="margin:0 0 10px">Download as photo</button>
+    <p class="hint noprint" id="photoHint" style="text-align:center;margin:0 0 10px">On iPhone, tap Download as photo, then Save Image to add it to Photos.</p>
+    <img id="cardImg" alt="Lineup card" style="width:100%;max-width:640px;display:block;margin:0 auto;border-radius:10px;border:1px solid var(--line);-webkit-touch-callout:default">
     ${p.warnings.map(w => `<div class="warn">${esc(w)}</div>`).join("")}
+    <div class="row noprint" style="justify-content:center;margin:12px 0"><button class="small" id="copyTxt">Copy as text</button><button class="small" id="printBtn">Print</button><button class="small" id="saveGame">Save to season</button></div>
+    <details class="noprint-details"><summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">Full plan details (bench, sub in/out, season)</summary>
+    <h2>${esc(p.game)}</h2><p class="meta" style="margin-bottom:0">${esc(p.dateText)}</p>
+    <p class="meta">${p.roster.length} players · ${p.fmtText} · sub every ${f(p.stintMinutes)} of game clock, on the nearest dead ball</p>
     <div class="scroll"><table class="stack"><thead><tr><th>${p.periods === 2 ? "Half" : "Qtr"}</th><th>Clock</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>Bench</th><th>Sub in</th><th>Sub out</th></tr></thead><tbody>
     ${p.rows.map((r, i) => `<tr class="${(r.q % 2) ? "q-odd" : ""}"><td>${p.P}${r.q}</td><td>${r.from}</td>${r.lineup.map(n => `<td class="pos${r.oop.includes(n) ? " oop" : ""}">${esc(n)}${r.oop.includes(n) ? "*" : ""}</td>`).join("")}<td>${esc(r.bench.join(", ")) || "-"}</td><td class="inn">${i === 0 ? "Start" : esc(r.in.join(", ")) || "-"}</td><td class="outt">${esc(r.out.join(", ")) || "-"}</td></tr>`).join("")}
     </tbody></table></div>
@@ -397,9 +416,11 @@ function showPlan() {
     ${p.roster.map(r => `<tr><td class="l"><b>${esc(r.name)}</b></td><td>${r.positions.join(", ")}</td><td>${f(r.minutes)}</td><td>${esc(r.thisGame)}</td><td>${esc(r.season)}</td></tr>`).join("")}
     </tbody></table></div>
     <p class="hint">${p.out.length ? `Out: ${esc(p.out.join(", "))}. ` : ""}${extra ? "This game: Catch-up = was behind for the season, Tie-break = teammates tied so lineup fit decided, Boost = coach pick. " : ""}Season = stints ahead (+) or behind (-) the typical teammate if played as planned. Lineup strength ranges ${Math.min(...ratings)} to ${Math.max(...ratings)}.</p>
+    </details>
   </div>`;
+  renderCard();
   $("copyTxt").onclick = () => { copy(planText()); saveToSeason(true); };
-  $("photoBtn").onclick = () => { showPhoto(); saveToSeason(true); };
+  $("photoBtn").onclick = savePhoto;
   $("printBtn").onclick = () => { saveToSeason(true); try { window.print(); } catch (e) {} setTimeout(() => toast("If nothing opened, use Copy as text, or open the saved file in Chrome to print"), 600); };
   $("saveGame").onclick = () => saveToSeason(false);
   markSaved();
@@ -407,7 +428,7 @@ function showPlan() {
 
 function planText() {
   const p = last, f = SubEngine.fmt;
-  const L = [`${p.game || "Sub plan"}`, `${p.roster.length} players, ${p.fmtText}, sub every ${f(p.stintMinutes)}`, ""];
+  const L = [p.game, p.dateText, `${p.roster.length} players, ${p.fmtText}, sub every ${f(p.stintMinutes)}`, ""];
   p.rows.forEach((r, i) => L.push(`${p.P}${r.q} ${r.from}  ${r.lineup.map((n, j) => `${j + 1}:${n}`).join("  ")}  | Bench: ${r.bench.join(", ") || "-"}${i ? `  | IN ${r.in.join(", ") || "-"} / OUT ${r.out.join(", ") || "-"}` : ""}`));
   L.push("", "Minutes:", ...p.roster.map(r => `${r.name} ${f(r.minutes)}${r.thisGame ? "  " + r.thisGame : ""}`));
   if (p.out.length) L.push("", "Out: " + p.out.join(", "));
@@ -420,10 +441,6 @@ async function copy(text) {
 }
 
 // Events
-$("shotSave").onclick = savePhoto;
-$("shotClose").onclick = () => $("shot").hidden = true;
-$("shot").onclick = e => { if (e.target.id === "shot") $("shot").hidden = true; };
-document.addEventListener("keydown", e => { if (e.key === "Escape") $("shot").hidden = true; });
 $("logoIn").onchange = async e => {
   const file = e.target.files[0]; if (!file) return;
   const img = await loadImg(URL.createObjectURL(file)); if (!img) { toast("Couldn't read that image"); return; }
@@ -435,6 +452,7 @@ $("logoReset").onclick = () => { delete S.team.logo; save(); render(); };
 window.addEventListener("hashchange", route);
 $("planBtn").onclick = runPlan;
 $("gName").oninput = e => { S.game = e.target.value; save(); };
+$("gDate").onchange = e => { S.date = e.target.value; save(); };
 $("gQm").onchange = e => { S.team.qm = Math.max(1, +e.target.value || 7); save(); render(); };
 $("gPer").onchange = e => { S.team.periods = +e.target.value; save(); render(); };
 $("fmt").onclick = e => {
