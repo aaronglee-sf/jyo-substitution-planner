@@ -75,6 +75,7 @@ summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-c
 summary::-webkit-details-marker{display:none}
 summary::after{content:"";width:9px;height:9px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(45deg);margin-top:-4px;flex:none}
 details[open]>summary{margin-bottom:12px}details[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+.outrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;margin:6px 0 14px;padding-top:14px;border-top:1px solid var(--line)}.outrow .go{margin:0}.go.alt{background:var(--card);color:var(--redink);border:1.5px solid var(--redink)}
 #otherFmt[hidden],#editor[hidden],#editBtn[hidden]{display:none!important}
 .erow{border-top:1px solid var(--line);padding:10px 0}.erow .chips{margin-top:6px}.erow .chip{min-height:40px;padding:6px 12px}.erow .chip small{opacity:.7;font-size:12px}.erow .bench .chip{background:var(--card)}.chip.sel{outline:3px solid #2b2224;outline-offset:2px;background:#2b2224!important;color:#fff!important}.bench{align-items:center}
 #shot{position:fixed;inset:0;background:rgb(0 0 0/.7);z-index:10;overflow:auto;padding:16px}#shot[hidden]{display:none}
@@ -459,13 +460,12 @@ function refreshDetails() {
 function showPlan() {
   const p = last, f = SubEngine.fmt;
   $("out").innerHTML = `<div class="card">
-    <button class="go noprint" id="photoBtn" style="margin:0 0 10px">Download as photo</button>
     <p class="hint noprint" id="stintHint" style="text-align:center;margin:0 0 6px"></p>
-    <p class="hint noprint" id="photoHint" style="text-align:center;margin:0 0 10px">On iPhone, tap Download as photo, then Save Image to add it to Photos.</p>
     <img id="cardImg" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" style="width:100%;max-width:640px;display:block;margin:0 auto;border-radius:10px;border:1px solid var(--line);-webkit-touch-callout:default">
     ${p.warnings.map(w => `<div class="warn">${esc(w)}</div>`).join("")}
-    <div class="row noprint" style="justify-content:center;margin:12px 0"><button class="small" id="editBtn">Change lineup</button><button class="small" id="printBtn">Print</button></div>
+    <div class="row noprint" style="justify-content:center;margin:12px 0"><button class="small" id="editBtn">Change lineup</button></div>
     <div id="editor" class="noprint" hidden></div>
+    <div class="outrow noprint"><button class="go" id="photoBtn">Download as photo</button><button class="go alt" id="printBtn">Print</button></div>
     <details class="noprint-details"><summary>Full plan details (bench, sub in/out, season)</summary>
     <div id="details"></div>
     </details>
