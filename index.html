@@ -222,7 +222,7 @@ details[open]>summary{margin-bottom:12px}details[open]>summary::after{transform:
   </div>
 </section>
 </main>
-<p class="hint" style="text-align:center;padding:0 16px 24px">Version: Dec 12, 7:25 PM. If you don't see the latest changes, refresh the page.</p>
+<p class="hint" style="text-align:center;padding:0 16px 24px">Version: Dec 12, 7:35 PM. If you don't see the latest changes, refresh the page.</p>
 <div class="toast" id="toast" role="status"></div>
 <script>
 // Sub planner engine: port of the POC sub_plan.py. No dependencies.
@@ -778,8 +778,9 @@ function renderSeason() {
   const vals = all.map(n => ex[n] || 0).sort((a, b) => a - b), mid = vals[Math.floor((vals.length - 1) / 2)] || 0;
   const lbl = d => d === 0 ? "Even" : `${d > 0 ? "+" : ""}${d} stint${Math.abs(d) > 1 ? "s" : ""}`;
   $("standing").innerHTML = S.games.length ? `<h3 style="font-size:20px;margin:10px 0">Ahead or behind teammates</h3><p class="hint" style="margin-top:-4px">Each player is compared only with the teammates who played in the same games. Missed games don't count against anyone.</p><div class="chips">${all.map(n => { const d = ex[n] || 0; return `<span class="chip" style="color:${d < 0 ? "var(--ball)" : "var(--ink)"}">${esc(n)}: ${lbl(d)}</span>`; }).join("")}</div>` : `<p class="hint">No games yet. Every game you plan is counted here automatically.</p>`;
-  $("games").innerHTML = S.games.length ? `<h3 style="font-size:20px;margin:18px 0 6px">Games</h3>` + S.games.map((g, gi) => `<div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between"><h3 style="font-size:22px">${esc(g.name || "Game " + (gi + 1))}</h3><button class="small" data-delgame="${gi}">Delete game</button></div>
-    <p class="hint" style="margin:6px 0 0">Stints played: ${Object.entries(g.stints).map(([n, st]) => `${esc(n)}: ${st}`).join(" · ")}</p></div>`).join("") : "";
+  $("games").innerHTML = S.games.length ? `<h3 style="font-size:20px;margin:18px 0 6px">Games</h3>` + S.games.map((g, gi) => `<div class="card" style="margin-top:10px"><h3 style="font-size:22px">${esc(g.name || "Game " + (gi + 1))}</h3>
+    <p class="hint" style="margin:6px 0 0">Stints played: ${Object.entries(g.stints).map(([n, st]) => `${esc(n)}: ${st}`).join(" · ")}</p>
+    <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="small" data-delgame="${gi}">Delete game</button></div></div>`).join("") : "";
 }
 
 function todayISO() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
