@@ -95,6 +95,7 @@ summary::-webkit-details-marker{display:none}
 summary::after{content:"";width:9px;height:9px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(45deg);margin-top:-4px;flex:none}
 details[open]>summary{margin-bottom:12px}details[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
 .outrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;margin:6px 0 14px;padding-top:14px;border-top:1px solid var(--line)}.outrow .go{margin:0}.go.alt{background:var(--card);color:var(--redink);border:1.5px solid var(--redink)}
+.rule{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}.rule p{margin:0 0 8px}.rule.building{border:2px solid var(--redink)}.addrule{width:100%;min-height:48px;border-style:dashed;color:var(--redink);font-weight:600}
 #otherFmt[hidden],#editor[hidden],#editBtn[hidden]{display:none!important}
 .erow{border-top:1px solid var(--line);padding:10px 0}.erow .chips{margin-top:6px}.erow .chip{min-height:40px;padding:6px 12px}.erow .chip small{opacity:.7;font-size:12px}.erow .bench .chip{background:var(--card)}.chip.sel{outline:3px solid #2b2224;outline-offset:2px;background:#2b2224!important;color:#fff!important}.bench{align-items:center}
 #shot{position:fixed;inset:0;background:rgb(0 0 0/.7);z-index:10;overflow:auto;padding:16px}#shot[hidden]{display:none}
@@ -171,19 +172,19 @@ details[open]>summary{margin-bottom:12px}details[open]>summary::after{transform:
   </div>
   <div class="rules">
     <div class="panel">
-      <h2>Always on court</h2>
-      <p class="hint">At least one player from each group plays every stint, such as your point guards, or your bigs.</p>
+      <h2>Keep at least one on the court</h2>
+      <p class="hint">Pick 2 or more players, and one of them will play in every stint. Example: your two point guards, so someone can always bring the ball up.</p>
       <div id="groups"></div>
-      <button class="small" id="addGroup" style="margin-top:8px">Add a group</button>
     </div>
     <div class="panel">
-      <h2>Starters</h2>
-      <p class="hint">Optional. Anyone you pick here is always in the opening lineup. Leave empty to let the planner choose.</p>
-      <div class="chips" id="starters"></div>
-      <h2 style="margin-top:18px">Keep apart</h2>
-      <p class="hint">Pairs to limit on court together, such as your two newest players.</p>
+      <h2>Keep apart</h2>
+      <p class="hint">Pick 2 players the planner should rarely put on the court together. Example: your two newest players.</p>
       <div id="pairs"></div>
-      <button class="small" id="addPair" style="margin-top:8px">Add a pair</button>
+    </div>
+    <div class="panel">
+      <h2>Always start</h2>
+      <p class="hint">Optional. Tap anyone who should be in the opening lineup. Leave empty to let the planner choose.</p>
+      <div class="chips" id="starters"></div>
     </div>
   </div>
 </section>
@@ -198,7 +199,7 @@ details[open]>summary{margin-bottom:12px}details[open]>summary::after{transform:
   </div>
 </section>
 </main>
-<p class="hint" style="text-align:center;padding:0 16px 24px">Version: Dec 12, 5:15 PM. If you don't see the latest changes, refresh the page.</p>
+<p class="hint" style="text-align:center;padding:0 16px 24px">Version: Dec 12, 6:45 PM. If you don't see the latest changes, refresh the page.</p>
 <div class="toast" id="toast" role="status"></div>
 <script>
 /*ENGINE*/
@@ -266,9 +267,9 @@ function render() {
     <td><div class="posb">${[1, 2, 3, 4, 5].map(k => `<button data-i="${i}" data-pos="${k}" data-v="${p.pos[k] ?? ""}" aria-label="Position ${k}">${k}</button>`).join("")}</div></td>
     ${CATS.map(([c, l]) => `<td><select data-i="${i}" data-f="${c}" aria-label="${l}"><option value=""${!p[c] ? " selected" : ""}>–</option>${[1, 2, 3].map(v => `<option${+p[c] === v ? " selected" : ""}>${v}</option>`).join("")}</select></td>`).join("")}
     <td><button class="small" data-del="${i}" aria-label="Remove ${esc(p.name)}">Remove</button></td></tr>`).join("");
-  $("groups").innerHTML = S.team.groups.map((g, gi) => `<div class="group"><b style="width:100%;font-size:14px">Group ${gi + 1}</b><div class="chips" data-g="${gi}">${all.map(n => `<button class="chip" aria-pressed="${g.includes(n)}" data-n="${esc(n)}">${esc(n)}</button>`).join("")}</div><button class="small" data-delg="${gi}">Remove group</button></div>`).join("") || `<p class="hint">No groups yet.</p>`;
+  renderRules("groups");
   chipList($("starters"), all, S.team.starters, "", n => { S.team.starters = toggle(S.team.starters, n); save(); render(); });
-  $("pairs").innerHTML = S.team.pairs.map((pr, pi) => `<div class="group">${[0, 1].map(j => `<select data-p="${pi}" data-j="${j}" style="width:auto;flex:1" aria-label="Player">${["", ...all].map(n => `<option${pr[j] === n ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>`).join("<span>and</span>")}<button class="small" data-delp="${pi}">Remove</button></div>`).join("") || `<p class="hint">No pairs yet.</p>`;
+  renderRules("pairs");
   renderSeason();
 }
 
@@ -409,6 +410,41 @@ function onEditTap(e) {
   if (ia >= 0 && ib >= 0) { L[ia] = n; L[ib] = a; } else if (ia >= 0) L[ia] = n; else L[ib] = a;
   applyLineups(lineups);
   toast(ia >= 0 && ib >= 0 ? `${a} and ${n} traded positions` : `${ia >= 0 ? n : a} in for ${ia >= 0 ? a : n}`);
+}
+
+// Rules: plain-English cards with a tap-to-pick builder
+let ruleEdit = null; // {kind: "groups"|"pairs", idx: -1 (new) or index, picks: []}
+const orList = a => a.length < 2 ? (a[0] || "") : a.slice(0, -1).join(", ") + " or " + a[a.length - 1];
+const ruleText = (kind, r) => kind === "groups"
+  ? `At least one of <b>${esc(orList(r))}</b> is always on the court.`
+  : `<b>${esc(r[0])}</b> and <b>${esc(r[1])}</b> are rarely on the court together.`;
+function renderRules(kind) {
+  const el = $(kind), list = S.team[kind].filter(r => r.filter(Boolean).length >= 2), all = names();
+  const ed = ruleEdit && ruleEdit.kind === kind ? ruleEdit : null, need = kind === "groups" ? "2 or more players" : "exactly 2 players";
+  el.innerHTML = list.map((r, i) => `<div class="rule"><p>${ruleText(kind, r)}</p><div class="row"><button class="small" data-redit="${i}">Edit</button><button class="small" data-rdel="${i}">Remove</button></div></div>`).join("")
+    + (ed ? `<div class="rule building"><p class="hint" style="margin:0 0 6px">Tap ${need}:</p>
+      <div class="chips">${all.map(n => `<button class="chip" data-rpick="${esc(n)}" aria-pressed="${ed.picks.includes(n)}">${esc(n)}</button>`).join("")}</div>
+      <p style="margin:10px 0">${ed.picks.length >= 2 ? ruleText(kind, ed.picks) : `<span class="hint">Your rule will show here.</span>`}</p>
+      <div class="row"><button class="small" data-rsave style="background:var(--red);border-color:var(--red);color:#fff"${ed.picks.length >= 2 ? "" : " disabled"}>Save rule</button><button class="small" data-rcancel>Cancel</button></div></div>`
+      : `<button class="small addrule" data-radd>+ Add rule</button>`);
+  S.team[kind] = list;
+}
+function onRuleTap(kind, e) {
+  const b = e.target.closest("button"); if (!b) return;
+  const list = S.team[kind];
+  if (b.dataset.radd !== undefined) ruleEdit = { kind, idx: -1, picks: [] };
+  else if (b.dataset.redit !== undefined) ruleEdit = { kind, idx: +b.dataset.redit, picks: list[+b.dataset.redit].slice() };
+  else if (b.dataset.rdel !== undefined) { list.splice(+b.dataset.rdel, 1); ruleEdit = null; save(); }
+  else if (b.dataset.rcancel !== undefined) ruleEdit = null;
+  else if (b.dataset.rpick !== undefined) {
+    const n = b.dataset.rpick; let p = toggle(ruleEdit.picks, n);
+    if (kind === "pairs" && p.length > 2) p = p.slice(-2); // a pair keeps the last two taps
+    ruleEdit.picks = p;
+  } else if (b.dataset.rsave !== undefined) {
+    if (ruleEdit.idx >= 0) list[ruleEdit.idx] = ruleEdit.picks; else list.push(ruleEdit.picks);
+    ruleEdit = null; save(); toast("Rule saved");
+  }
+  renderRules(kind);
 }
 
 // Season math
@@ -557,16 +593,8 @@ const addPlayer = () => {
 };
 $("addBtn").onclick = addPlayer;
 $("newName").onkeydown = e => { if (e.key === "Enter") addPlayer(); };
-$("addGroup").onclick = () => { S.team.groups.push([]); save(); render(); };
-$("groups").onclick = e => {
-  const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.delg !== undefined) S.team.groups.splice(+b.dataset.delg, 1);
-  else { const gi = +b.closest("[data-g]").dataset.g; S.team.groups[gi] = toggle(S.team.groups[gi], b.dataset.n); }
-  save(); render();
-};
-$("addPair").onclick = () => { S.team.pairs.push(["", ""]); save(); render(); };
-$("pairs").onchange = e => { const t = e.target; S.team.pairs[+t.dataset.p][+t.dataset.j] = t.value; save(); };
-$("pairs").onclick = e => { const b = e.target.closest("[data-delp]"); if (b) { S.team.pairs.splice(+b.dataset.delp, 1); save(); render(); } };
+$("groups").onclick = e => onRuleTap("groups", e);
+$("pairs").onclick = e => onRuleTap("pairs", e);
 $("games").onclick = e => {
   const b = e.target.closest("[data-delgame]"); if (b) { S.games.splice(+b.dataset.delgame, 1); save(); renderSeason(); }
 };
