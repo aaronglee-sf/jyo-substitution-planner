@@ -175,7 +175,7 @@ textarea{font:13px/1.4 ui-monospace,monospace;width:100%;min-height:110px;border
   <div class="panel">
     <h2>Season playing time</h2>
     <p class="hint"><b>What's a stint?</b> One stretch of playing time between substitutions. With 7-minute quarters, subs happen at the 3:30 mark, so each quarter has 2 stints of 3:30. Fair time means every player plays the same number of stints.</p>
-    <p class="hint">Games save here automatically when you download the photo or print a plan. When a game can't split evenly (for example 9 players), the extra stints go to players who are behind for the season.</p>
+    <p class="hint">Every game you plan is counted here automatically. Re-planning the same opponent and date replaces it, and you can delete a test or cancelled game below. When a game can't split evenly (for example 9 players), the extra stints go to players who are behind for the season.</p>
     <div id="standing"></div>
     <div id="games"></div>
   </div>
@@ -331,7 +331,6 @@ async function renderCard() {
   const img = $("cardImg"); if (img) img.src = shotUrl;
 }
 function savePhoto() {
-  saveToSeason(true);
   const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   // Phones: the share sheet's "Save Image" puts it straight into Photos
   if (mobile && cardFile && navigator.canShare && navigator.canShare({ files: [cardFile] })) {
@@ -352,7 +351,7 @@ function renderSeason() {
   const ex = seasonExtra(), all = names();
   const vals = all.map(n => ex[n] || 0).sort((a, b) => a - b), mid = vals[Math.floor((vals.length - 1) / 2)] || 0;
   const lbl = d => d === 0 ? "Even" : `${d > 0 ? "+" : ""}${d} stint${Math.abs(d) > 1 ? "s" : ""}`;
-  $("standing").innerHTML = S.games.length ? `<h3 style="font-size:20px;margin:10px 0">Ahead or behind the typical teammate</h3><div class="chips">${all.map(n => { const d = (ex[n] || 0) - mid; return `<span class="chip" style="color:${d < 0 ? "var(--ball)" : "var(--ink)"}">${esc(n)}: ${lbl(d)}</span>`; }).join("")}</div>` : `<p class="hint">No games yet. A game is saved here when you download its photo or print it.</p>`;
+  $("standing").innerHTML = S.games.length ? `<h3 style="font-size:20px;margin:10px 0">Ahead or behind the typical teammate</h3><div class="chips">${all.map(n => { const d = (ex[n] || 0) - mid; return `<span class="chip" style="color:${d < 0 ? "var(--ball)" : "var(--ink)"}">${esc(n)}: ${lbl(d)}</span>`; }).join("")}</div>` : `<p class="hint">No games yet. Every game you plan is counted here automatically.</p>`;
   $("games").innerHTML = S.games.length ? `<h3 style="font-size:20px;margin:18px 0 6px">Games</h3>` + S.games.map((g, gi) => `<div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between"><h3 style="font-size:22px">${esc(g.name || "Game " + (gi + 1))}</h3><button class="small" data-delgame="${gi}">Delete game</button></div>
     <p class="hint" style="margin:6px 0 0">Stints played: ${Object.entries(g.stints).map(([n, st]) => `${esc(n)}: ${st}`).join(" · ")}</p></div>`).join("") : "";
 }
@@ -361,16 +360,13 @@ function todayISO() { const d = new Date(); return `${d.getFullYear()}-${String(
 function niceDate(iso) { const [y, m, d] = (iso || todayISO()).split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }); }
 const gameTitle = () => `${(S.team.name || "JYO").trim()} vs. ${(S.game || "").trim() || "Opponent"}`;
 const gameName = () => `${(S.game || "").trim() ? "vs. " + S.game.trim() : "Game"} · ${niceDate(S.date || todayISO())}`;
-function saveToSeason(quiet) {
+function saveToSeason() { // every planned game counts as played; re-planning the same opponent + date replaces it
   const p = last; if (!p) return;
   const name = p.gameKey, i = S.games.findIndex(x => x.name === name), old = i >= 0 ? S.games[i] : null;
   const g = { name, stints: Object.fromEntries(p.roster.map(r => [r.name, r.stints])), saved: new Date().toLocaleDateString() };
   if (old) S.games[i] = g; else S.games.push(g);
-  save(); renderSeason(); markSaved();
-  if (!quiet) toast(old ? "Updated this game in the season" : "Saved to season");
-  else if (!old) setTimeout(() => toast("Also saved to the season"), 1900);
+  save(); renderSeason();
 }
-function markSaved() { const b = $("saveGame"); if (b && last && S.games.some(g => g.name === last.gameKey)) { b.textContent = "Saved to season"; b.disabled = true; } }
 
 function teamPlayers() {
   return S.team.players.filter(p => S.here.includes(p.name)).map(p => ({ ...p, bh: p.bh || 2, sc: p.sc || 2, reb: p.reb || 2, def: p.def || 2, pos: Object.fromEntries(Object.entries(p.pos).filter(([, v]) => v === 0 || v === 1)) }));
@@ -384,7 +380,7 @@ function runPlan() {
       last = SubEngine.plan(players, { quarterMinutes: +S.team.qm || 7, periods: S.team.periods === 2 ? 2 : 4, spq: +S.spq || undefined, groups: S.team.groups, mustStart: S.team.starters,
         avoid: S.team.pairs.filter(p => p[0] && p[1]), seasonExtra: seasonExtra(gameName()), boost: S.boost, boostEven: S.boostEven, seed: gameName(), timeMs: 4000 });
       last.game = gameTitle(); last.dateText = niceDate(S.date || todayISO()); last.gameKey = gameName(); last.qm = +S.team.qm || 7; last.fmtText = `${last.qm}-minute ${last.periods === 2 ? "halves" : "quarters"}`; last.P = last.periods === 2 ? "H" : "Q"; last.out = names().filter(n => !S.here.includes(n));
-      showPlan();
+      showPlan(); saveToSeason();
       if (innerWidth < 860) $("out").scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (e) { last = null; $("out").innerHTML = `<div class="warn"><b>Couldn't build a plan.</b> ${esc(e.message)}</div>`; }
   }, 30);
@@ -400,7 +396,7 @@ function showPlan() {
     <p class="hint noprint" id="photoHint" style="text-align:center;margin:0 0 10px">On iPhone, tap Download as photo, then Save Image to add it to Photos.</p>
     <img id="cardImg" alt="Lineup card" style="width:100%;max-width:640px;display:block;margin:0 auto;border-radius:10px;border:1px solid var(--line);-webkit-touch-callout:default">
     ${p.warnings.map(w => `<div class="warn">${esc(w)}</div>`).join("")}
-    <div class="row noprint" style="justify-content:center;margin:12px 0"><button class="small" id="printBtn">Print</button><button class="small" id="saveGame">Save to season</button></div>
+    <div class="row noprint" style="justify-content:center;margin:12px 0"><button class="small" id="printBtn">Print</button></div>
     <details class="noprint-details"><summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">Full plan details (bench, sub in/out, season)</summary>
     <h2>${esc(p.game)}</h2><p class="meta" style="margin-bottom:0">${esc(p.dateText)}</p>
     <p class="meta">${p.roster.length} players · ${p.fmtText} · sub every ${f(p.stintMinutes)} of game clock, on the nearest dead ball</p>
@@ -417,9 +413,7 @@ function showPlan() {
   </div>`;
   renderCard();
   $("photoBtn").onclick = savePhoto;
-  $("printBtn").onclick = () => { saveToSeason(true); try { window.print(); } catch (e) {} setTimeout(() => toast("If nothing opened, use Download as photo instead"), 600); };
-  $("saveGame").onclick = () => saveToSeason(false);
-  markSaved();
+  $("printBtn").onclick = () => { try { window.print(); } catch (e) {} setTimeout(() => toast("If nothing opened, use Download as photo instead"), 600); };
 }
 
 function planText() {
