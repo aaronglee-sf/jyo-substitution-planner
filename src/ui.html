@@ -149,7 +149,7 @@ details[open]>summary{margin-bottom:12px}details[open]>summary::after{transform:
       <thead><tr><th rowspan="2">Player</th><th rowspan="2">Positions 1 to 5</th><th colspan="4">Skill ratings (Optional)</th><th rowspan="2"></th></tr><tr><th title="Ball handling and passing">Handle</th><th>Score</th><th title="Rebounding">Rebound</th><th>Defense</th></tr></thead>
       <tbody id="ptBody"></tbody>
     </table></div>
-    <div class="row" style="margin-top:10px"><input id="newName" placeholder="Add a player" style="max-width:240px"><button id="addBtn">Add</button></div>
+    <div class="row" style="margin-top:10px"><input id="newName" placeholder="Add a player" style="max-width:240px"><button id="addBtn">Add</button><button class="small" id="loadSample" style="margin-left:auto">Start over with sample team</button></div>
   </div>
   <div class="rules">
     <div class="panel">
@@ -172,12 +172,6 @@ details[open]>summary{margin-bottom:12px}details[open]>summary::after{transform:
       <p class="hint">Shown on the lineup card. Optional. The JYO logo is used unless you upload your own.</p>
       <div class="row"><img id="logoPrev" alt="" style="height:56px;max-width:160px;object-fit:contain"><input type="file" id="logoIn" accept="image/*" style="max-width:240px"><button class="small" id="logoReset">Use default</button></div>
     </div>
-    <div class="panel">
-      <h2>Share or back up</h2>
-      <p class="hint">Copy your team code and send it to an assistant coach. They paste it here to load the same team. It also backs up your season.</p>
-      <div class="row"><button class="small" id="copyCode">Copy team code</button><button class="small" id="loadCode">Load pasted code</button><button class="small" id="loadSample">Start from sample team</button></div>
-      <textarea id="code" placeholder="Paste a team code here" style="margin-top:8px"></textarea>
-    </div>
   </div>
 </section>
 
@@ -191,7 +185,7 @@ details[open]>summary{margin-bottom:12px}details[open]>summary::after{transform:
   </div>
 </section>
 </main>
-<p class="hint" style="text-align:center;padding:0 16px 24px">Version: Dec 12, 4:52 PM. If you don't see the latest changes, refresh the page.</p>
+<p class="hint" style="text-align:center;padding:0 16px 24px">Version: Dec 12, 4:55 PM. If you don't see the latest changes, refresh the page.</p>
 <div class="toast" id="toast" role="status"></div>
 <script>
 /*ENGINE*/
@@ -496,11 +490,6 @@ function planText() {
   return L.join("\n");
 }
 
-async function copy(text) {
-  try { await navigator.clipboard.writeText(text); toast("Copied"); }
-  catch (e) { $("code").value = text; location.hash = "team"; toast("Couldn't copy. The text is in the box, select and copy it."); }
-}
-
 // Events
 $("logoIn").onchange = async e => {
   const file = e.target.files[0]; if (!file) return;
@@ -569,18 +558,9 @@ $("groups").onclick = e => {
 $("addPair").onclick = () => { S.team.pairs.push(["", ""]); save(); render(); };
 $("pairs").onchange = e => { const t = e.target; S.team.pairs[+t.dataset.p][+t.dataset.j] = t.value; save(); };
 $("pairs").onclick = e => { const b = e.target.closest("[data-delp]"); if (b) { S.team.pairs.splice(+b.dataset.delp, 1); save(); render(); } };
-$("copyCode").onclick = () => copy(JSON.stringify({ subplanner: 1, team: S.team, games: S.games }));
-$("loadCode").onclick = () => {
-  try {
-    const d = JSON.parse($("code").value);
-    if (!d.team || !Array.isArray(d.team.players)) throw 0;
-    S.team = { groups: [], starters: [], pairs: [], qm: 7, ...d.team }; S.games = d.games || []; S.here = null; S.boost = [];
-    last = null; save(); render(); toast("Team loaded");
-  } catch (e) { toast("That doesn't look like a team code"); }
-};
 let sampleArmed = false;
 $("loadSample").onclick = e => {
-  if (!sampleArmed) { sampleArmed = true; e.target.textContent = "Tap again to replace your team"; setTimeout(() => { sampleArmed = false; e.target.textContent = "Start from sample team"; }, 3000); return; }
+  if (!sampleArmed) { sampleArmed = true; e.target.textContent = "Tap again to replace your team"; setTimeout(() => { sampleArmed = false; e.target.textContent = "Start over with sample team"; }, 3000); return; }
   S = structuredClone(SAMPLE); last = null; save(); render(); toast("Sample team loaded");
 };
 $("games").onclick = e => {
