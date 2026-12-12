@@ -104,7 +104,7 @@ details[open]>summary{margin-bottom:12px}details[open]>summary::after{transform:
 <section id="game">
   <div class="grid">
     <div class="panel" id="controls">
-      <h2>Plan a game</h2>
+      <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Plan a game</h2><button class="small" id="newGame" title="Clears opponent, date and who's here. Keeps roster, rules and season.">New Game</button></div>
       <div class="two">
         <div><label for="gName">Opponent</label><input id="gName" placeholder="Tigers" autocomplete="off"></div>
         <div><label for="gDate">Date</label><input id="gDate" type="date"></div>
@@ -474,7 +474,6 @@ function showPlan() {
     <div class="row noprint" style="justify-content:center;margin:12px 0"><button class="small" id="editBtn">Change lineup</button></div>
     <div id="editor" class="noprint" hidden></div>
     <div class="outrow noprint"><button class="go" id="photoBtn">Download as photo</button><button class="go alt" id="printBtn">Print</button></div>
-    <button class="small noprint" id="newGame" style="width:100%;min-height:48px;margin-bottom:14px">Plan next game (clears opponent, date and who's here)</button>
     <details class="noprint-details"><summary>Full plan details (bench, sub in/out, season)</summary>
     <div id="details"></div>
     </details>
@@ -483,7 +482,6 @@ function showPlan() {
   $("editBtn").onclick = () => { const el = $("editor"); el.hidden = false; $("editBtn").hidden = true; renderEditor(); el.scrollIntoView({ behavior: "smooth", block: "start" }); };
   $("editor").onclick = onEditTap;
   $("photoBtn").onclick = savePhoto;
-  $("newGame").onclick = newGame;
   $("printBtn").onclick = () => { try { window.print(); } catch (e) {} setTimeout(() => toast("If nothing opened, use Download as photo instead"), 600); };
 }
 
@@ -512,6 +510,7 @@ $("logoIn").onchange = async e => {
 $("logoReset").onclick = () => { delete S.team.logo; save(); render(); };
 window.addEventListener("hashchange", route);
 $("planBtn").onclick = runPlan;
+$("newGame").onclick = newGame;
 $("gName").oninput = e => { S.game = e.target.value; save(); };
 $("gDate").onchange = e => { S.date = e.target.value; save(); };
 $("gQm").onchange = e => { S.team.qm = Math.max(1, +e.target.value || 7); save(); render(); };
