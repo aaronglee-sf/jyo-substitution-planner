@@ -56,7 +56,7 @@ tbody tr.q-odd td{background:var(--soft)}
 td.pos{font-weight:600}
 td.oop{color:var(--ball)}
 td.l{text-align:left}
-.inn{color:light-dark(#11734b,#5fd39a);font-weight:600}.outt{color:var(--mute)}
+.inn{color:light-dark(#11734b,#5fd39a);font-weight:600}.outt{color:light-dark(#c81e1e,#ff7a7a);font-weight:600}
 .roster th{background:#333}
 .warn{background:light-dark(#fff3e6,#3a2414);border-left:4px solid var(--ball);padding:10px 12px;border-radius:8px;margin:10px 0}
 .empty{display:grid;place-items:center;text-align:center;min-height:320px;color:var(--mute);border:2px dashed var(--line);border-radius:14px;padding:20px}
@@ -180,7 +180,7 @@ details[open]>summary{margin-bottom:12px}details[open]>summary::after{transform:
   </div>
 </section>
 </main>
-<p class="hint" style="text-align:center;padding:0 16px 24px">Version: Dec 12, 5:06 PM. If you don't see the latest changes, refresh the page.</p>
+<p class="hint" style="text-align:center;padding:0 16px 24px">Version: Dec 12, 5:08 PM. If you don't see the latest changes, refresh the page.</p>
 <div class="toast" id="toast" role="status"></div>
 <script>
 /*ENGINE*/
@@ -296,8 +296,13 @@ async function drawCard(p) {
     x.font = "500 28px Barlow"; x.fillText(r.from, M + 120, y + 50);
     r.lineup.forEach((n, j) => { x.fillStyle = r.oop.includes(n) ? BRAND.accent : BRAND.ink; fit(n, cw - 12, 32, 600); x.fillText(n, M + 150 + cw * j + cw / 2, y + 50); });
     x.textAlign = "left"; x.font = "500 24px Barlow";
-    const sub = i === 0 ? "Starting five" : `IN: ${r.in.join(", ") || "-"}     OUT: ${r.out.join(", ") || "-"}`;
-    x.fillStyle = i === 0 ? BRAND.primary : "#11734b"; fit(sub, W - 2 * M - 170, 24, 500); x.fillText(sub, M + 150, y + 92);
+    if (i === 0) { x.fillStyle = BRAND.primary; x.font = "500 24px Barlow"; x.fillText("Starting five", M + 150, y + 92); }
+    else {
+      const inT = `IN: ${r.in.join(", ") || "-"}     `, outT = `OUT: ${r.out.join(", ") || "-"}`;
+      fit(inT + outT, W - 2 * M - 170, 24, 600);
+      x.fillStyle = "#11734b"; x.fillText(inT, M + 150, y + 92);
+      x.fillStyle = "#c81e1e"; x.fillText(outT, M + 150 + x.measureText(inT).width, y + 92);
+    }
     x.strokeStyle = "#e6dcdc"; x.beginPath(); x.moveTo(M, y + ROW); x.lineTo(W - M, y + ROW); x.stroke();
     y += ROW;
   });
